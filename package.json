@@ -1,0 +1,71 @@
+{
+  "name": "mav-novo-projeto",
+  "version": "1.0.0",
+  "description": "Projeto SAP CAP/BTP da MAV — instanciado a partir do mav-cap-template",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@cap-js/postgres": "^2.1.2",
+    "@sap/cds": "^9",
+    "@sap/xssec": "^4",
+    "express": "^4"
+  },
+  "devDependencies": {
+    "@cap-js/cds-test": "^0.4.1",
+    "@cap-js/sqlite": "^2",
+    "@sap/cds-dk": "^9"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "build": "cds build --production",
+    "deploy": "cds deploy --to postgres",
+    "test": "node scripts/run-all-tests.js",
+    "lint:docs": "node scripts/lint-doc-links.js && node scripts/gen-index.js --check",
+    "gen:index": "node scripts/gen-index.js",
+    "init": "node scripts/init-project.js"
+  },
+  "cds": {
+    "requires": {
+      "db": {
+        "kind": "postgres",
+        "impl": "@cap-js/postgres",
+        "[production]": {
+          "pool": {
+            "min": 0,
+            "max": 5,
+            "acquireTimeoutMillis": 10000
+          }
+        }
+      },
+      "[development]": {
+        "db": {
+          "kind": "sqlite",
+          "impl": "@cap-js/sqlite",
+          "credentials": {
+            "url": ":memory:"
+          }
+        }
+      },
+      "[test]": {
+        "db": {
+          "kind": "sqlite",
+          "impl": "@cap-js/sqlite",
+          "credentials": {
+            "url": ":memory:"
+          }
+        },
+        "auth": {
+          "kind": "mocked"
+        }
+      },
+      "[production]": {
+        "auth": {
+          "kind": "xsuaa"
+        }
+      }
+    }
+  }
+}

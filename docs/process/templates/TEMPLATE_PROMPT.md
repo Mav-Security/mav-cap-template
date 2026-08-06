@@ -1,0 +1,276 @@
+# TEMPLATE — PROMPT (Formato B)
+
+Esqueleto copiável de PROMPT Formato B: 7 Diretivas fixas, ETAPA 0 bloqueadora, validação Estática+Runtime e etapa final de sincronização de registries.
+
+> **Quando usar o Formato A em vez deste template:** criação do zero com escopo coeso (1 app, 1 serviço, 1 módulo), sem arquivos pré-existentes e sem dependência externa não validada — nesse caso siga o esqueleto de texto corrido do [../PROMPT_GUIDE.md](../PROMPT_GUIDE.md) §4 (frase de abertura imperativa → referências → arquivos → IMPORTANTE → itens numerados → VERIFICAÇÃO FINAL → RELATÓRIO FINAL). Use **este** template quando: os arquivos já existem (correção/adequação/verificação), OU a entrega cria 2+ componentes / toca 3+ camadas, OU há premissa externa a confirmar antes de codar. Nunca misture os dois formatos no mesmo arquivo.
+>
+> **Como usar:** copie tudo a partir da linha horizontal abaixo para `docs/work/PROMPT_<NOME>.md`, substitua os `<placeholders>`, apague as instruções em citação (`> ...`) e as etapas não aplicáveis, renumerando.
+
+---
+
+# PROMPT — <Título da entrega>
+
+**Ref:** `PLAN_<NOME>.md` (linkar após substituir o placeholder — o par vive na mesma pasta; fonte da verdade das decisões — este PROMPT executa, não re-decide); <implementação de referência `arquivo:linha`>; <docs de API/arquitetura relevantes>.
+**Pré-requisito:** <PROMPTs anteriores integrados na main (verificar na ETAPA 0), ou "Nenhum">.
+**Resultado:** <estado final esperado em 1-3 frases verificáveis — comportamento observável, valores concretos, não atividade>.
+
+> Se a entrega altera persistência transacional, workers, máquina de estados, isolamento de tenant ou contrato entre serviços, registre aqui a categoria de criticidade e mantenha a seção `ATALHO DE VALIDAÇÃO PROFUNDA` ao final; para entrega simples ou frontend puro, remova aquela seção; caso MEIO-TERMO, confirme com o operador (critérios e anti-padrões: [../PROMPT_GUIDE.md](../PROMPT_GUIDE.md) §5.5).
+
+## Diretivas de Implementação
+
+1. **Consistência de padrão** — Replicar funções/padrões existentes; a referência estrutural é <`arquivo:linha`>.
+2. **Zero breaking changes** — Env vars, APIs e comportamento atual preservados como fallback; <kill-switch, se houver>.
+3. **Leitura antes de escrita** — Ler o código existente antes de alterar. Verificar, não assumir. As linhas citadas foram medidas em <AAAA-MM-DD>; o arquivo evolui.
+4. **Validação de premissas externas** — Toda entidade CDS, tabela de banco, módulo `require()`ado, env var ou recurso externo citado tem a existência verificada na ETAPA 0 (`grep`/`ls`/`cat`) **antes** da primeira linha de código.
+5. **Findings** — Registrar divergências e dívidas ao final de cada etapa na tabela `FINDINGS E DÍVIDA TÉCNICA`.
+6. **Premissas de framework** — API de framework (CAP/OData/UI5) prescrita fora do padrão já provado no repo exige smoke descartável ou link de evidência antes de entrar em caminho de produção.
+7. **Contrato de retorno de lib externa** — <colar aqui o trecho (≤5 linhas) do source da lib cujo retorno controla branch/return no código desta entrega, com `node_modules/<lib>/<arquivo>:linhas`; ex.: adapter de banco que retorna `{ changes }` e não `{ rowCount }`>. Se nenhuma lib externa controla fluxo, escrever "Nenhum contrato de lib externa controla fluxo nesta entrega".
+
+> Adicionar diretivas específicas do escopo (8, 9, ...) somente para restrições não-óbvias que, violadas, quebram silenciosamente.
+
+## Contexto
+
+<Por quê, estado atual, o que já existe vs o que falta. Suficiente para execução autônoma, sem repetir as justificativas do PLAN.>
+
+---
+
+## ETAPA 0 — Re-validação de premissas (Complexidade: Baixa — bloqueador)
+
+**Arquivos:** somente leitura.
+
+PLAN e PROMPT redigidos em <AAAA-MM-DD>. Se a execução ocorrer >7 dias depois, re-validar **todos** os greps abaixo e abortar/atualizar em divergência.
+
+### 0.1 Pré-requisitos integrados na main (obrigatório quando há entrega anterior como base)
+
+```bash
+# 1. Existe em working tree?
+grep -n "<token do pré-requisito>" <arquivo>
+# 2. Último commit que tocou o arquivo
+git log --oneline -1 -- <arquivo>
+# 3. Working tree diverge de HEAD?
+git diff HEAD -- <arquivo> | grep -q . && echo "WORKING TREE DIVERGE DE HEAD"
+# 4. O trecho específico está commitado?
+git blame -L<ini>,<fim> <arquivo>   # "00000000 (Not Committed Yet)" => NÃO integrado
+```
+
+- Se (1) não casa: **ABORTAR** — a premissa do PLAN caiu.
+- Se (3) diverge OU (4) mostra `00000000`: pré-requisito ausente na main — <abortar OU prosseguir com warning + registrar dívida `DT-GIT-PREREQ-<NOME>` (Alta) na tabela de findings>.
+
+### 0.2 Ancoragem no alvo — cada recurso citado pelo PROMPT
+
+- [ ] `ls <arquivo-alvo>` — existe.
+- [ ] `grep -n "<função/entidade/constante existente>" <arquivo>` → `<linha esperada>`.
+- [ ] `grep -c "<símbolo NOVO desta entrega>" <arquivo>` → **0** (confirma que é novo).
+- [ ] `grep -n "<env var / parâmetro>" <registro de parâmetros>` → <resultado esperado>.
+- [ ] <Premissa ausente? Listar opções com prós/contras, escrever a decisão AQUI (não no código); etapas seguintes referenciam a decisão. Recurso não verificável hoje → etapa correspondente vira "DEFERIDA até <evento>".>
+
+**Runtime:** n/a (only static) — etapa de leitura/verificação; nenhum caminho de produção é exercitado.
+
+---
+
+## ETAPA 1 — <Título> (Complexidade: Baixa/Média/Alta)
+
+**Arquivos:** `<caminho/do/arquivo>`
+
+<Objetivo em 1 frase.>
+
+### 1.1 <Passo específico>
+
+<Instrução imperativa. Snippet completo para função nova; antes/depois para alteração:>
+
+```js
+// ANTES
+<trecho atual>
+// DEPOIS
+<trecho novo>
+```
+
+### 1.2 <Próximo passo>
+
+<...>
+
+### Validação da Etapa 1
+
+**Estática** (sintaxe + tipos + paridade textual — não prova comportamento):
+
+- [ ] `grep -n "<token>" <arquivo>` → <resultado exato: contagem/linha>
+- [ ] `node --check <arquivo>` / `npx tsc --noEmit` / `cds compile srv/` sem erros
+
+**Runtime** (pelo menos 1 ETAPA do PROMPT deve declarar):
+
+- [ ] Comando: `<comando concreto que executa o caminho alterado contra dependência real>`
+  Output esperado (**concreto**, nunca "sem erros"): `<valor específico — ex.: SELECT retorna 'X'; suíte termina "N passed, 0 failed", exit 0>`
+- [ ] Sem ambiente para rodar? Registrar `DT-VALIDATION-RUNTIME-PENDING-<NN>` na tabela de findings com os 3 campos obrigatórios: (1) comando exato, (2) output esperado concreto, (3) bloqueador — o par não é arquivado antes de o operador rodar.
+
+> Para etapa sem efeito observável (docs, rename, arquivamento), substituir o bloco Runtime por:
+> `**Runtime:** n/a (only static) — <1 frase justificando por que não há caminho observável a validar>.`
+
+**Após concluir:** documentar findings.
+
+---
+
+## ETAPA 2 — <Testes: bateria discriminadora> (Complexidade: Média)
+
+**Arquivos:** `<test/...>` (novo ou existente)
+
+> Toda guarda introduzida exige teste que **falha quando a guarda é removida**. Para guardas críticas, incluir prova por mutação:
+
+| # | Mutação (reverter após cada) | Caso que TEM de falhar |
+|---|---|---|
+| M1 | <remover predicado / comentar call site / trocar literal> | `<ID do caso>` |
+
+### Validação da Etapa 2
+
+**Estática:**
+
+- [ ] `grep -c "<prefixo-dos-casos>" <arquivo de teste>` → <N casos>
+
+**Runtime:**
+
+- [ ] Comando: `<runner> <arquivo de teste>` → `<N> passed, 0 failed`, exit 0
+- [ ] Cada mutação Mx produz exit 1 apontando o caso esperado; arquivo restaurado byte a byte após cada revert (conferir por hash — `git diff` não serve se a entrega ainda não foi commitada)
+
+---
+
+## ETAPA 3 — <Registro de parâmetros / documentação afetada> (Complexidade: Baixa)
+
+**Arquivos:** `<registro de parâmetros>`, `<docs afetados>`
+
+> Obrigatória quando a entrega introduz/modifica/remove env var ou parâmetro. Doc de API/collection de endpoint **introduzido por este PROMPT** também entra aqui (mesma janela, não é dívida diferida).
+
+### Validação da Etapa 3
+
+**Estática:**
+
+- [ ] `grep -n "<PARAM>" <registro>` → linhas presentes
+- [ ] <Teste de completude do registro, se o repo tiver> → exit 0
+
+**Runtime:** n/a (only static) — documentação/registro; nenhum caminho de código.
+
+---
+
+## ETAPA N — Validação consolidada (Complexidade: Baixa)
+
+**Arquivos:** somente execução.
+
+Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega — só contam regressões introduzidas aqui.
+
+**Runtime (obrigatória):**
+
+- [ ] `<suíte 1>` → `<N> passed, 0 failed`, exit 0
+- [ ] `<suíte completa do repo>` → sem regressão vs baseline; anotar contagens na tabela de findings
+- [ ] Comando impossível no ambiente do executor → `DT-VALIDATION-RUNTIME-PENDING-<NN>` (comando + output esperado + bloqueador de arquivamento)
+
+---
+
+## ETAPA N+1 — Sincronização de registries de dívida e arquivamento do par (Complexidade: Trivial)
+
+**Arquivos:** `docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md`, `docs/debt/DIVIDAS_PENDENTES.md`, `docs/debt/DIVIDAS_REPRESADAS.md` (se houver DT represada), `docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md`, este PROMPT + PLAN associado.
+
+> Última etapa, sempre. **Operações git (commit/branch/push/PR/merge) NUNCA são etapa** — são exclusivas do operador humano; o PROMPT termina aqui, com registries sincronizados e checklist verde.
+
+### N+1.1 Dívidas resolvidas/descartadas por este PROMPT
+
+- [ ] `docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md`: nova seção **dedicada a este PROMPT** (nunca misturar dívidas de PROMPTs distintos) com status final (`Resolvida`/`Descartada por decisão`), data, origem com link relativo, resolução técnica em 2-3 linhas; + marco de execução com contagens de teste.
+- [ ] `docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md`: **REMOVER** a linha/seção da dívida fechada (o histórico vive só na RESOLVIDA); atualizar contagens e índice.
+- [ ] `docs/debt/DIVIDAS_PENDENTES.md`: **REMOVER** a linha da dívida fechada; se a DT estava represada, remover também a entrada da `docs/debt/DIVIDAS_REPRESADAS.md` e o marcador `[⏸️ represada]` da CONSOLIDADA.
+
+### N+1.2 Dívidas novas residuais criadas por este PROMPT
+
+- [ ] Adicionar em `docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md`, em seção dedicada, com: PROMPT de origem, arquivo afetado, gatilho para reabrir, prioridade.
+- [ ] Adicionar a linha correspondente em `docs/debt/DIVIDAS_PENDENTES.md`, na faixa de severidade correta — DT nasce nos dois registries no mesmo ato.
+
+### N+1.3 Arquivamento do par (somente com as 3 portas do DoD atravessadas — checklist verde, suíte verde, runtime executado sem `DT-VALIDATION-RUNTIME-PENDING` ativa — e registries sincronizados)
+
+- [ ] Mover PROMPT **e** PLAN de `docs/work/` para `docs/work/done/`:
+
+  ```bash
+  mv docs/work/PROMPT_<NOME>.md docs/work/done/
+  mv docs/work/PLAN_<NOME>.md   docs/work/done/
+  ```
+
+  > **PLAN compartilhado:** se o PLAN-pai cobre N PROMPTs irmãos e algum ainda não concluiu, MANTER o PLAN em `docs/work/` até o último irmão concluir.
+- [ ] Atualizar links cruzados: `grep -rln "work/PROMPT_<NOME>\|work/PLAN_<NOME>" docs/ srv/ test/ | grep -v "/done/"` — para cada hit, trocar o caminho antigo por `docs/work/done/<arquivo>.md`.
+- [ ] DoD parcial (fase adiada, validação operacional pendente, dívida crítica bloqueando)? **NÃO mover** — nota no cabeçalho: `**Status (AAAA-MM-DD):** parcial — <o que falta>. Move para done/ após <gatilho>.`
+
+### Validação da Etapa N+1
+
+- [ ] `grep -r "DT-<ID>" docs/debt/` → **0** ocorrências para cada dívida fechada (removida de CONSOLIDADA, PENDENTES e REPRESADAS — não tachada)
+- [ ] `grep -c "DT-<ID>" docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md` → ≥1 (seção dedicada + marco)
+- [ ] Para cada DT nova: `grep -c "DT-<ID>" docs/debt/DIVIDAS_PENDENTES.md` → 1 **e** `grep -c "DT-<ID>" docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md` → ≥1
+- [ ] `ls docs/work/PROMPT_<NOME>.md` → não existe; `ls docs/work/done/PROMPT_<NOME>.md docs/work/done/PLAN_<NOME>.md` → presentes
+- [ ] `grep -rln "work/PROMPT_<NOME>" docs/ | grep -v "/done/"` → 0 links quebrados
+
+**Runtime:** n/a (only static) — sincronização de registries e arquivamento; nenhum caminho de código.
+
+---
+
+## Resumo de Etapas
+
+| Etapa | Descrição | Complexidade | Arquivos |
+|---|---|---|---|
+| 0 | Re-validação de premissas (bloqueador) | Baixa | somente leitura |
+| 1 | <descrição> | <...> | <...> |
+| 2 | <bateria discriminadora + mutações> | <...> | <...> |
+| 3 | <registro de parâmetros/docs> | Baixa | <...> |
+| N | Validação consolidada | Baixa | somente execução |
+| N+1 | Sync de registries de dívida + arquivamento do par | Trivial | registries + este par |
+
+**Ordem:** 0 → 1 → 2 → ... → N → N+1 <(anotar quais etapas são independentes entre si)>.
+
+## FINDINGS E DÍVIDA TÉCNICA
+
+### Findings
+
+| # | Etapa | Severidade | Descrição | Impacto | Correção |
+|---|---|---|---|---|---|
+| F1 | <n> | <Info/Baixa/Média/Alta> | <divergência encontrada na execução> | <consequência> | <o que foi feito / dívida aberta> |
+
+### Dívida Técnica
+
+| # | Etapa | Descrição | Prioridade | Justificativa |
+|---|---|---|---|---|
+| DT-<ID> | <n> | <descrição + gatilho para reabrir> | <Alta/Média/Baixa> | <por que ficou para depois> |
+
+---
+
+## ATALHO DE VALIDAÇÃO PROFUNDA
+
+> Manter somente em entrega CRÍTICA (persistência transacional, workers, máquina de estados, isolamento de tenant, contrato entre serviços). NÃO executar durante a entrega original — consumir apenas se o smoke pós-deploy identificar comportamento inesperado não explicado pelas dívidas declaradas.
+
+**Categoria:** <CRÍTICO | MEIO-TERMO (confirmado com o usuário em <data>)>
+
+### Resumo de mudanças (3-5 bullets, factual)
+
+- <bullet — apenas o QUÊ, sem juízo de valor>
+
+### Objetos-chave a validar
+
+| Tipo | Identificador | Esperado em runtime | Como verificar |
+|---|---|---|---|
+| <Coluna DB / Função / View OData / Action> | <identificador com `arquivo:linha`> | <valor/condição concreta> | <SELECT/GET/grep exato, copy-paste-runnable> |
+
+### Libs externas cujo contrato controla flow
+
+| Lib | Chamada usada | Shape de retorno **verificado** | Source de verdade |
+|---|---|---|---|
+| <lib> | <chamada(args)> | `{ <campo>: <tipo> }` | `node_modules/<lib>/<arquivo>:linhas` |
+
+### Sintomas esperados se quebrar (predictive)
+
+| Sintoma observável | Provável elo quebrado |
+|---|---|
+| <sintoma concreto> | <arquivo:linha ou função> |
+
+### Comandos de smoke profundo
+
+```bash
+# 1) <descrição>
+<comando exato copiável>
+```
+
+### Cobertura runtime conhecida
+
+- **Suíte default:** <quais cenários cobrem os objetos-chave — citar nomes>
+- **Opt-in / E2E:** <listar com env var necessária; sinalizar gap se nenhum cobre>
+- **Smoke manual obrigatório:** <cenários só validáveis contra ambiente real>

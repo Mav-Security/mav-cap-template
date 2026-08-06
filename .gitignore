@@ -1,0 +1,16 @@
+# Dependências
+# ATENÇÃO: package-lock.json NÃO é ignorado — ele DEVE ser versionado
+# (o CI roda `npm ci`, que exige o lockfile).
+node_modules/
+
+# Artefatos de build (CAP e MBT)
+gen/
+dist/
+mta_archives/
+
+# Bancos de dados locais
+*.db
+
+# Credenciais e configuração de ambiente local — NUNCA versionar
+default-env.json
+.env

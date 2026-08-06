@@ -1,0 +1,46 @@
+# CI — invariantes executáveis do repositório, desde o dia zero.
+#
+# Roda em todo push e pull request. Portões, na ordem:
+#   1. npm run lint:docs    → links relativos válidos (scripts/lint-doc-links.js)
+#                             + docs/INDEX.md em dia (scripts/gen-index.js --check)
+#   2. npm test             → suíte agregada (scripts/run-all-tests.js)
+#   3. npx cds compile srv  → o modelo CDS compila; erro de modelo quebra o build
+#
+# Observações:
+# - A versão de Node vem do campo "engines" do package.json, via
+#   node-version-file — fonte única, sem número duplicado aqui no CI.
+# - `npm ci` exige package-lock.json versionado; se ainda não existir,
+#   gere-o uma vez com `npm install` e inclua-o no repositório.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node (versão dos engines do package.json)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint de documentação (links + INDEX gerado)
+        run: npm run lint:docs
+
+      - name: Testes
+        run: npm test
+
+      - name: Compilar modelo CDS
+        run: npx cds compile srv

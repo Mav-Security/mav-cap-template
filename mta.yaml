@@ -1,0 +1,108 @@
+# ══════════════════════════════════════════════════════════════════
+# mta.yaml — descriptor de deploy multi-target (Cloud Foundry / BTP)
+#
+# Estrutura mínima do template: módulo srv (backend CAP) + deployer de
+# banco + resource PostgreSQL. Pontos que exigem decisão do projeto
+# estão marcados com "AJUSTE:". Blocos opcionais (XSUAA, Destination)
+# ficam comentados — descomente conforme a necessidade.
+#
+# Build: `npm run build` (= `cds build --production`) gera gen/srv
+# (backend) e gen/pg (deployer PostgreSQL). O deploy roda a partir de
+# gen/ — editar srv/ sem rebuildar NÃO tem efeito no ambiente.
+# ══════════════════════════════════════════════════════════════════
+_schema-version: 3.3.0
+ID: mav-novo-projeto
+version: 1.0.0
+description: "Projeto SAP CAP/BTP da MAV"
+parameters:
+  enable-parallel-deployments: true # Evita operações paralelas de bind/unbind, reduzindo falhas intermitentes durante o deploy.
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npm run build   # cds build --production → gen/srv + gen/pg
+
+modules:
+  # ═══════════════════════════════════════════════════════════
+  # Backend CAP (serviços OData/REST)
+  # ═══════════════════════════════════════════════════════════
+  - name: mav-novo-projeto-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      instances: 1
+      buildpack: nodejs_buildpack
+      disk-quota: 1GB
+      memory: 512MB          # AJUSTE: dimensione conforme a carga do projeto
+    build-parameters:
+      builder: npm-ci
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    requires:
+      - name: mav-novo-projeto-postgres
+      # AJUSTE: descomente ao ativar autenticação XSUAA em produção
+      # (exige a resource mav-novo-projeto-xsuaa abaixo e xs-security.json na raiz)
+      # - name: mav-novo-projeto-xsuaa
+      # AJUSTE: descomente se o projeto consumir destinations do BTP
+      # - name: mav-novo-projeto-destination
+
+  # ═══════════════════════════════════════════════════════════
+  # Database Deployer (aplica o modelo CDS no PostgreSQL)
+  # Roda como task CF one-off — não fica no ar após o deploy.
+  # ═══════════════════════════════════════════════════════════
+  - name: mav-novo-projeto-db-deployer
+    type: nodejs
+    path: gen/pg
+    parameters:
+      no-route: true
+      no-start: true
+      disk-quota: 1GB
+      memory: 256MB
+      tasks:
+        - name: deploy-to-postgresql
+          command: npm start
+          disk-quota: 1GB
+          memory: 256MB
+    build-parameters:
+      ignore:
+        - "node_modules/"
+    requires:
+      - name: mav-novo-projeto-postgres
+
+resources:
+  # ═══════════════════════════════════════════════════════════
+  # PostgreSQL Database
+  # AJUSTE: `existing-service` NÃO cria a instância — crie antes do
+  # primeiro deploy (ex.: cf create-service postgresql-db <plano>
+  # mav-novo-projeto-postgres) e confira se o service-name abaixo
+  # bate com o nome real da instância no space.
+  # ═══════════════════════════════════════════════════════════
+  - name: mav-novo-projeto-postgres
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: mav-novo-projeto-postgres
+
+  # ═══════════════════════════════════════════════════════════
+  # XSUAA (autenticação) — OPCIONAL
+  # AJUSTE: descomente junto com o require do módulo srv e crie o
+  # xs-security.json na raiz do projeto (scopes/roles do domínio).
+  # ═══════════════════════════════════════════════════════════
+  # - name: mav-novo-projeto-xsuaa
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: xsuaa
+  #     service-plan: application
+  #     path: ./xs-security.json
+
+  # ═══════════════════════════════════════════════════════════
+  # Destination Service — OPCIONAL (integrações outbound via BTP)
+  # ═══════════════════════════════════════════════════════════
+  # - name: mav-novo-projeto-destination
+  #   type: org.cloudfoundry.managed-service
+  #   parameters:
+  #     service: destination
+  #     service-plan: lite
