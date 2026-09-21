@@ -4,11 +4,11 @@ Todo trabalho de mudança segue o ciclo PLAN (decisão) → PROMPT (execução) 
 
 ## Contexto
 
-Os produtos da MAV são desenvolvidos em SAP CAP/BTP com participação intensa de agentes de IA. Nesse cenário, a documentação de processo não é burocracia: é o contrato executável que humanos e agentes seguem para produzir mudanças previsíveis e auditáveis.
+Quando agentes de IA participam da produção de mudanças ao lado de pessoas, a documentação de processo não é burocracia: é o **contrato executável** que os dois lados seguem: um agente não herda contexto tácito de corredor, e um humano não audita o que nunca foi escrito. O que não estiver declarado no repositório não existe para quem executa.
 
-A metodologia nasceu e amadureceu no desenvolvimento do produto MAV Sentinel (2025–2026), onde o trabalho passou a ser guiado por pares de documentos — um PLAN com a decisão e um PROMPT com a execução — e por registros de dívida técnica. A prática provou valor, mas acumulou defeitos estruturais observados na origem: guias normativos guardados em pasta `archive/` (sinalizando obsolescência do que era norma viva); formatos descritos apenas em prosa, sem template copiável; duas variantes divergentes da metodologia (backend e frontend) que entraram em contradição — por exemplo, sobre tachar ou remover dívida resolvida; decisões de arquitetura enterradas dentro de PLANs; índice de documentação mantido à mão e cronicamente defasado; e conhecimento de execução retido em memória local de agente em vez de versionado no repositório.
+Uma metodologia de documentação de processo degrada por vias conhecidas, e cada uma delas é uma força que a decisão precisa neutralizar: norma viva guardada em diretório que sinaliza obsolescência (quem lê não sabe mais o que vale); formato descrito só em prosa, sem esqueleto copiável (cada autor reinventa a estrutura e seções obrigatórias somem); variantes paralelas da mesma norma por camada, que divergem e passam a se contradizer; decisão estrutural enterrada dentro de documento de execução, onde ninguém a encontra depois; índice de documentação mantido à mão, que envelhece mais rápido do que se corrige; e conhecimento de execução retido na memória local de quem executou, perdido na troca de pessoa ou de agente.
 
-Este template é a oportunidade de fundar novos projetos já com a metodologia consolidada e os defeitos corrigidos desde o dia zero.
+Some-se a força mais cara de todas: **declarar pronto o que não está**. Checklist e suíte verdes atestam que o que foi escrito passa — não que o mecanismo escrito seja alcançado em execução real. Um processo que aceita esse par como definição de pronto convive com correção inerte e defeito real por tempo indeterminado.
 
 ## Decisão
 
@@ -28,22 +28,22 @@ A evolução da metodologia é registrada em [CHANGELOG.md](../../process/CHANGE
 ### Desenvolvimento ad-hoc guiado por issues e conversas
 
 - **Descrição:** Trabalhar a partir de issues, chat e conhecimento tácito, sem documentos formais de decisão e execução.
-- **Motivo da rejeição:** Foi exatamente o modo que gerou as dívidas que a metodologia corrige: premissas não validadas antes da execução, correções declaradas prontas sem verificação em runtime e decisões irrecuperáveis. Com agentes de IA executando mudanças, a ausência de contrato escrito multiplica o retrabalho.
+- **Motivo da rejeição:** Sem documento de decisão, premissas entram na execução sem terem sido validadas; sem documento de execução, "pronto" é declaração e não prova; e a decisão que motivou a mudança fica irrecuperável semanas depois. Com agentes executando mudanças, a ausência de contrato escrito multiplica o retrabalho, porque nada do contexto tácito atravessa a fronteira de quem executa.
 
 ### Ferramenta externa de gestão (Jira/Confluence/wiki)
 
 - **Descrição:** Registrar decisões, execução e dívidas em ferramenta fora do repositório.
 - **Motivo da rejeição:** O conteúdo sai do versionamento junto ao código, fica invisível para agentes que operam no repositório e não pode ser reforçado por lint/CI. Docs-as-code mantém processo e código no mesmo ciclo de revisão.
 
-### Manter as duas variantes da metodologia de origem
+### Manter variantes independentes da metodologia por camada
 
-- **Descrição:** Preservar o guia de backend e o guia de frontend como documentos independentes, como na origem.
-- **Motivo da rejeição:** A divergência comprovadamente produziu contradições normativas (ex.: tachar vs remover dívida resolvida) e duplicação de manutenção. Um guia único com seções condicionais por camada elimina a raiz do problema.
+- **Descrição:** Manter um guia de backend e um guia de frontend como documentos normativos independentes.
+- **Motivo da rejeição:** Duas normas para o mesmo processo divergem por construção — cada uma evolui no seu ritmo até se contradizerem (ex.: tachar vs remover dívida resolvida), e quem executa fica sem saber qual manda. Um guia único com seções condicionais por camada elimina a raiz do problema, e não só suas manifestações.
 
 ### Metodologia "leve" sem porta de runtime no DoD
 
 - **Descrição:** Aceitar checklist + suíte verde como definição de pronto.
-- **Motivo da rejeição:** A experiência de origem registrou correções declaradas prontas com mecanismo inerte e defeitos reais convivendo com centenas de testes passando. A porta de runtime (comando concreto + output esperado observado) é a única que detecta isso.
+- **Motivo da rejeição:** Checklist e suíte atestam o que foi escrito, não o que é alcançado em execução: uma guarda sem chamador passa nas duas portas e não protege nada. Só a porta de runtime (comando concreto + output esperado observado) distingue mecanismo vivo de mecanismo inerte.
 
 ## Consequências
 
@@ -63,3 +63,5 @@ A evolução da metodologia é registrada em [CHANGELOG.md](../../process/CHANGE
 ## Status
 
 Aceita — 2026-08-04.
+
+- **2026-08-21** — Normalização editorial para a forma "ADR é princípio" (AGENTS.md 7b): estado de projeto, datas, medições, âncoras de código e referências a artefatos de processo saíram do corpo — passam a viver nos PLANs que materializam a decisão. **Nenhuma definição funcional mudou**: decisão, alternativas e consequências permanecem as mesmas.

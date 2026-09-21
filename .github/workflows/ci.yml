@@ -1,7 +1,9 @@
 # CI — invariantes executáveis do repositório, desde o dia zero.
 #
 # Roda em todo push e pull request. Portões, na ordem:
-#   1. npm run lint:docs    → links relativos válidos (scripts/lint-doc-links.js)
+#   1. npm run lint:docs    → links relativos válidos (scripts/lint-doc-links.js),
+#                             ADR substituída fora do diretório ativo e ADR como
+#                             princípio puro (scripts/lint-adr-principle.js)
 #                             + docs/INDEX.md em dia (scripts/gen-index.js --check)
 #   2. npm test             → suíte agregada (scripts/run-all-tests.js)
 #   3. npx cds compile srv  → o modelo CDS compila; erro de modelo quebra o build

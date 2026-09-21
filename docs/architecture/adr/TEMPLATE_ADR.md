@@ -18,7 +18,7 @@ Instruções rápidas (não copiar para o ADR novo):
 
 ## Contexto
 
-<Que problema ou força motivou a decisão? Estado atual, restrições (custo, prazo, plataforma, equipe), requisitos que a decisão precisa atender. 2–4 parágrafos, fatos e não opinião. Quem ler só esta seção deve entender por que uma decisão era necessária.>
+<As FORÇAS em tensão, como princípios — a natureza do problema e as propriedades que a decisão precisa conciliar. 2–4 parágrafos, lógica e não circunstância: NADA de estado atual do projeto, evento temporal, medição datada, infraestrutura viva ou arquivo:linha (isso é matéria do PLAN que materializa a ADR — invariante de agente "ADR é princípio"). Quem ler só esta seção deve entender por que uma decisão era necessária — hoje ou daqui a 5 anos.>
 
 ## Decisão
 
@@ -52,4 +52,4 @@ Instruções rápidas (não copiar para o ADR novo):
 
 <Proposta | Aceita | Substituída por ADR-NNNN> — <AAAA-MM-DD>.
 
-<(Se Substituída: inclua link para o ADR sucessor. Se Aceita: a partir desta data o conteúdo é imutável — regras no `README.md` deste diretório.)>
+<(Se Substituída: inclua link para o ADR sucessor. Se Aceita: a partir desta data o corpo é inalterável — adendos datados só na seção final `## Observações`, criada no primeiro adendo; regras no `README.md` deste diretório.)>

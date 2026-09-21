@@ -28,7 +28,7 @@ Agentes de IA começam por [AGENTS.md](AGENTS.md); pessoas novas no projeto, por
 ## O que revisar após instanciar
 
 - [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) — preencher as seções do esqueleto com o contexto real e apagar as instruções em citação.
-- [docs/architecture/adr/README.md](docs/architecture/adr/README.md) — confirmar se ADR-0002 (apps UI5 em shell separado) e ADR-0003 (PostgreSQL) valem para o projeto; se não valerem, escrever ADR novo que os substitua — ADR aceito não se edita.
+- [docs/architecture/adr/README.md](docs/architecture/adr/README.md) — confirmar se ADR-0002 (apps UI5 em shell separado) e ADR-0003 (PostgreSQL) valem para o projeto; se não valerem, escrever ADR novo que os substitua e **arquivar o antigo em `adr/archived/`** (os 4 atos da §4 — o lint reprova ADR substituída no diretório ativo). O corpo de ADR aceito não se edita: adendos só na seção Observações.
 - [mta.yaml](mta.yaml) — ajustar os pontos marcados com comentários (nomes de módulos, serviços, dimensionamento).
 - Este `README.md` — reescrevê-lo para descrever o projeto (o texto atual descreve o template).
 - `docs/work/` e `docs/debt/` nascem vazios e assim permanecem até o primeiro PLAN — não inventar histórico.

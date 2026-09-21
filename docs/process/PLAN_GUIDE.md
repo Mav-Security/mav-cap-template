@@ -90,7 +90,8 @@ Se há schema change: mostrar a entidade CDS completa com localização, tabela 
 Regras:
 
 - Quando números de linha mudam com frequência, referencie pela **função**, não pela linha.
-- Cada entidade/tabela citada é marcada **EXISTENTE** (com localização) ou **NOVA (criada neste PLAN)**. Referência especulativa sem marca é bug do PLAN — o PROMPT derivado pode implementar contra recurso inexistente.
+- Cada entidade/tabela citada é marcada **EXISTENTE** (com localização), **NOVA (criada neste PLAN)** ou **PENDENTE-CONSUMIDOR (comentada — consumidor em `<frente>`)**. Referência especulativa sem marca é bug do PLAN — o PROMPT derivado pode implementar contra recurso inexistente.
+- **Terceira marca — PENDENTE-CONSUMIDOR**, a mesma palavra que o código carrega (invariante 8 do `AGENTS.md`): campo/função que o PLAN prevê mas cujo consumidor pertence a outra frente entra **comentado** no código, com `PENDENTE-CONSUMIDOR(<frente>)` ([cap-backend.md §4](../standards/cap-backend.md), regra 6). No PLAN, item assim marcado **não** aparece em §5 (Testes) nem em §7 (Checklist) como entregue — ele é desenho, não entrega — e a `<frente>` nomeada tem de existir (PLAN ou linha do roteiro), porque é ela que o consome ou remove ao fechar. Regra-mãe: adicionar campo é barato, remover é destrutivo; nada entra ativo sem quem o use.
 - **Regra do `grep` validador:** antes de finalizar o PLAN, rode para cada entidade citada `grep -n "entity <Nome>" db/schema.cds`. Zero matches sem a marca NOVA = corrigir o PLAN.
 
 ### 3.5 Decisões de arquitetura — documentar opções
@@ -363,7 +364,7 @@ A nota de fecho é o que transforma o PLAN arquivado em material de aprendizado:
 | Solução única sem alternativas consideradas | Listar opções descartadas com justificativa curta (§3.5) |
 | Falsa simetria (análise detalhada de opção inferior) | Descartar em 1 frase quando viola princípio do projeto |
 | Código sem referência arquivo:linha/função | Toda referência verificável agora (§3.4) |
-| Citar entidade/recurso sem marcar EXISTENTE vs NOVA | §3.4 — grep validador antes de finalizar |
+| Citar entidade/recurso sem marcar EXISTENTE, NOVA ou PENDENTE-CONSUMIDOR | §3.4 — grep validador antes de finalizar |
 | Spec ambígua (`a definir`) empurrada para o PROMPT | A decisão fica no PLAN (§3.5) |
 | Checklist vago ("verificar se funciona") | Cada item verificável por grep/comando (§3.11) |
 | Caminho novo sobre linhas de caminho existente sem tabela de corrida | §3.9 — periodicidade + predicado dos dois lados; verbo sem número é proibido |
@@ -391,7 +392,7 @@ Antes de aprovar (Status → Planejado) e derivar o PROMPT:
 - [ ] Cabeçalho completo (Status, Dependências, Escopo, Arquivos afetados)
 - [ ] §0 Premissas fechadas, com correção de premissa herdada quando houver
 - [ ] Contexto com estado atual (arquivo:linha), problema específico e objetivo verificável
-- [ ] Toda entidade/recurso citado marcado EXISTENTE ou NOVA, com grep validador rodado
+- [ ] Toda entidade/recurso citado marcado EXISTENTE, NOVA ou PENDENTE-CONSUMIDOR, com grep validador rodado
 - [ ] Decisões com opções rejeitadas; decisão estrutural referencia ADR
 - [ ] Testes em tabela com IDs estáveis e cobertura mínima (happy/guard/fallback/retrocompat)
 - [ ] Efeito visível → cadeia de observação com ≥1 elo SQL bruto (quando há persistência)

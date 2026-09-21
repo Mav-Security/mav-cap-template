@@ -28,6 +28,19 @@ Esqueleto copiável de PROMPT Formato B: 7 Diretivas fixas, ETAPA 0 bloqueadora,
 
 > Adicionar diretivas específicas do escopo (8, 9, ...) somente para restrições não-óbvias que, violadas, quebram silenciosamente.
 
+## Protocolo de execução (obrigatório para o agente executor)
+
+Contrato de conduta da execução — lista completa de paradas e formato do relatório em `docs/process/PROMPT_GUIDE.md` §10:
+
+1. **EXECUTE AS ETAPAS EM SEQUÊNCIA** — validação verde da ETAPA N autoriza a N+1 automaticamente; não peça permissão para continuar.
+2. **TodoWrite antes da primeira edição** — 1 todo por ETAPA (0 → N+1); `in_progress` ao iniciar, `completed` só com a validação da etapa verde.
+3. **Read antes de Edit, no MESMO turno** — sem grounding do turno, não edite.
+4. **Ao fechar cada etapa** — rode o bloco `Validação da ETAPA N` e reporte 1-2 linhas com o resultado-chave verbatim (grep/exit code/contagens); falha trivial no escopo da etapa: corrija e re-rode sem consultar.
+5. **PARE somente se** (lista fechada, §10.2): grep da ETAPA 0 diverge; âncora `arquivo:linha` inexistente; shape/contrato real difere do assumido; comando de validação falha com erro não trivial; ambiguidade sem caminho conservador claro; seria preciso inventar nome/caminho/shape/valor; finding crítico; dúvida de fronteira.
+6. **NÃO pare para**: confirmar etapa verde, anunciar o próximo passo, re-perguntar o que o PLAN/PROMPT já decidem, registrar finding não-crítico (tabela + seguir).
+7. **Deploy não é parada** — validação runtime exigindo `mbt build`/`cf deploy`: o agente executa e valida, sem pedir ao operador. Ambiente genuinamente indisponível (sem login/credencial/dados) → `DT-VALIDATION-RUNTIME-PENDING-<NN>` com comando exato + output esperado concreto + bloqueador — nunca "smoke pendente — checks listados"; o par não é arquivado com ela aberta.
+8. **RELATÓRIO FINAL** no formato do §10.4 — linha-resumo, arquivos tocados, tabela de findings preenchida NO arquivo, as 3 portas com evidência real, estado do par; git nunca (operador).
+
 ## Contexto
 
 <Por quê, estado atual, o que já existe vs o que falta. Suficiente para execução autônoma, sem repetir as justificativas do PLAN.>
@@ -169,6 +182,12 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
 
 > Última etapa, sempre. **Operações git (commit/branch/push/PR/merge) NUNCA são etapa** — são exclusivas do operador humano; o PROMPT termina aqui, com registries sincronizados e checklist verde.
 
+### N+1.0 Inventário de `PENDENTE-CONSUMIDOR` — nada é herdado (invariante 8)
+
+- [ ] `grep -rn "PENDENTE-CONSUMIDOR" db/ srv/ app/ mta.yaml` → cada hit listado aqui com a frente dona.
+- [ ] Marcador cuja frente é **esta** entrega, ou cujo par já está em `docs/work/done/`: **consumido** (descomentado na etapa que trouxe o call site, com `arquivo:linha` dos dois lados) ou **removido** — nunca fica para a próxima.
+- [ ] Símbolo novo desta entrega sem consumidor (export, coluna com escritor e sem leitor, handler, chave i18n): comentado com `PENDENTE-CONSUMIDOR(<frente>)` + 1 linha de serventia, ou apagado. Guarda executável do projeto, se houver, com `--diff HEAD` → sem saída.
+
 ### N+1.1 Dívidas resolvidas/descartadas por este PROMPT
 
 - [ ] `docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md`: nova seção **dedicada a este PROMPT** (nunca misturar dívidas de PROMPTs distintos) com status final (`Resolvida`/`Descartada por decisão`), data, origem com link relativo, resolução técnica em 2-3 linhas; + marco de execução com contagens de teste.
@@ -195,6 +214,7 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
 
 ### Validação da Etapa N+1
 
+- [ ] `grep -rn "PENDENTE-CONSUMIDOR(<esta frente>)" db/ srv/ app/` → **0** (consumido ou removido); os marcadores de outras frentes estão listados em N+1.0 com dono
 - [ ] `grep -r "DT-<ID>" docs/debt/` → **0** ocorrências para cada dívida fechada (removida de CONSOLIDADA, PENDENTES e REPRESADAS — não tachada)
 - [ ] `grep -c "DT-<ID>" docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md` → ≥1 (seção dedicada + marco)
 - [ ] Para cada DT nova: `grep -c "DT-<ID>" docs/debt/DIVIDAS_PENDENTES.md` → 1 **e** `grep -c "DT-<ID>" docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md` → ≥1

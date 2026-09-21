@@ -6,7 +6,7 @@ Roteiro mínimo para humanos e agentes antes da primeira edição: ordem de leit
 
 1. [../AGENTS.md](../AGENTS.md) — invariantes do repositório e a tabela de frentes de mudança (2 min).
 2. Na tabela de frentes de mudança, ache a linha da camada que você vai tocar e abra o **doc principal** correspondente (ex.: backend → [standards/cap-backend.md](standards/cap-backend.md); testes → [standards/testing.md](standards/testing.md)).
-3. [standards/pitfalls.md](standards/pitfalls.md) — varra os títulos dos itens; se algum sintoma parecer com o terreno que você vai pisar, leia o item inteiro antes de codar.
+3. Armadilhas — liste só os títulos: `grep -n "^### " docs/standards/pitfalls.md`. Leia **inteiro** apenas o item cujo sintoma parece com o terreno que você vai pisar; [standards/pitfalls.md](standards/pitfalls.md) inteiro é leitura de referência, não de rotina.
 4. [INDEX.md](INDEX.md) — mapa completo de `docs/` para achar qualquer outra coisa (é GERADO por script; nunca edite à mão).
 
 ## 2. Como rodar testes e lints (antes E depois de editar)
@@ -18,18 +18,16 @@ Na raiz do repositório (Node.js >= 20):
 
 Os dois rodam no CI ([../.github/workflows/ci.yml](../.github/workflows/ci.yml)) — mudança que os quebra não entra.
 
-## 3. O ciclo PLAN → PROMPT → DT em 10 linhas
+## 3. O ciclo PLAN → PROMPT → DT em 8 linhas
 
 1. Toda mudança não-trivial começa por um **PLAN** (`docs/work/PLAN_<DOMINIO>_<SLUG>.md`): decisão, premissas fechadas, testes planejados — regras em [process/PLAN_GUIDE.md](process/PLAN_GUIDE.md).
 2. Do PLAN aprovado deriva um **PROMPT** com sufixo idêntico: etapas executáveis, cada uma com validação estática + runtime — regras em [process/PROMPT_GUIDE.md](process/PROMPT_GUIDE.md).
 3. Não escreva de prosa: copie os esqueletos [process/templates/TEMPLATE_PLAN.md](process/templates/TEMPLATE_PLAN.md) e [process/templates/TEMPLATE_PROMPT.md](process/templates/TEMPLATE_PROMPT.md) (as skills `/new-plan` e `/new-prompt` fazem exatamente isso).
 4. A **ETAPA 0** do PROMPT re-valida as premissas do PLAN antes de qualquer edição — premissa caída interrompe e devolve ao PLAN.
 5. Execute etapa a etapa; descobertas voltam ao PLAN como nota de fecho e entram na seção FINDINGS E DÍVIDA TÉCNICA do PROMPT.
-6. **DoD de três portas:** checklist verde + `npm test` verde + validação em runtime com output esperado observado — sem a terceira porta o par não é concluído.
-7. Dívida descoberta nasce nos registries de [debt/](debt/README.md) (PENDENTES + CONSOLIDADA) — formatos em [process/DT_GUIDE.md](process/DT_GUIDE.md).
-8. DT 100% resolvida ganha entrada em `work/done/DIVIDA_TECNICA_RESOLVIDA.md` e é **REMOVIDA** dos registries ativos (remover, não tachar).
-9. Par concluído (3 portas) é movido para `docs/work/done/` — nomenclatura e fluxo em [work/README.md](work/README.md).
-10. **Git (commit/branch/PR) nunca é etapa do ciclo** — é ato do desenvolvedor humano, depois do DoD.
+6. Dívida descoberta nasce nos registries de [debt/](debt/README.md) (PENDENTES + CONSOLIDADA) — formatos em [process/DT_GUIDE.md](process/DT_GUIDE.md).
+7. Par concluído é movido para `docs/work/done/` — nomenclatura e fluxo em [work/README.md](work/README.md).
+8. O que fecha um par, o que fecha uma DT e o que fica fora do ciclo (git) são os invariantes 2, 3 e 4 do [AGENTS.md](../AGENTS.md).
 
 ## 4. Onde pedir ajuda
 

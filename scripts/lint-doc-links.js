@@ -29,6 +29,15 @@
  *   de link em bloco de código não é link.
  * - Saída: 0 = OK (resumo de 1 linha); 1 = FAIL listando arquivo:linha.
  * - Node puro, sem dependências externas, portável Windows/Linux.
+ *
+ * SEGUNDA CHECAGEM — ADR substituída fora do diretório ativo (invariante 7)
+ * ------------------------------------------------------------------------
+ * O eixo "link resolve" não enxerga ADR morta: link para um ADR substituído
+ * que ficou em `docs/architecture/adr/` resolve normalmente. Sem esta guarda a
+ * política do README §4 (arquivar no MESMO ato da marcação de Status) fica sem
+ * call site executável e a próxima substituição recria o estado em silêncio.
+ * Regra: ADR no diretório ATIVO cuja seção `## Status` diga `Substituída por`
+ * derruba o build — o lugar dela é `adr/archived/`.
  */
 
 const fs = require('fs');
@@ -82,6 +91,34 @@ function unwrap(raw) {
   return raw.startsWith('<') && raw.endsWith('>') ? raw.slice(1, -1) : raw;
 }
 
+const ADR_DIR = path.join(ROOT, 'docs', 'architecture', 'adr');
+
+/**
+ * Invariante 7: ADR marcada como substituída não vive no diretório ativo.
+ * Devolve a lista de infrações [{file, line}] — vazia quando tudo em ordem.
+ * Só ADR-NNNN-*.md do primeiro nível: README/TEMPLATE são metadocumentos (a
+ * frase "Substituída por" aparece neles como REGRA, não como status) e
+ * `archived/` é justamente o destino correto.
+ */
+function checkArchivedAdrs() {
+  if (!fs.existsSync(ADR_DIR)) return [];
+  const offenders = [];
+  for (const name of fs.readdirSync(ADR_DIR)) {
+    if (!/^ADR-\d{4}-.*\.md$/.test(name)) continue;
+    const file = path.join(ADR_DIR, name);
+    const lines = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n');
+    const start = lines.findIndex((l) => /^##\s+Status\b/i.test(l));
+    if (start < 0) continue;
+    for (let i = start + 1; i < lines.length && !/^##\s/.test(lines[i]); i++) {
+      if (/Substitu[ií]d[ao]\s+por/i.test(lines[i])) {
+        offenders.push({ file, line: i + 1 });
+        break;
+      }
+    }
+  }
+  return offenders;
+}
+
 function main() {
   const files = listMarkdown(ROOT).sort((a, b) => (relRoot(a) < relRoot(b) ? -1 : 1));
   const broken = [];
@@ -133,7 +170,18 @@ function main() {
     process.exit(1);
   }
 
+  const adrOffenders = checkArchivedAdrs();
+  if (adrOffenders.length > 0) {
+    console.error(`[lint:adr-archived] FAIL — ${adrOffenders.length} ADR substituída no diretório ativo:`);
+    for (const o of adrOffenders) {
+      console.error(`    ${relRoot(o.file)}:${o.line} — Status diz "Substituída por"; o lugar é docs/architecture/adr/archived/`);
+    }
+    console.error('[lint:adr-archived] arquive no MESMO ato da marcação de Status — os 4 passos em docs/architecture/adr/README.md §4.');
+    process.exit(1);
+  }
+
   console.log(`[lint:doc-links] OK — ${checked} link(s) relativo(s) válidos em ${files.length} arquivo(s) .md (${ignored} ignorado(s): esquema/âncora).`);
+  console.log('[lint:adr-archived] OK — nenhuma ADR substituída no diretório ativo (invariante 7).');
 }
 
 main();

@@ -25,6 +25,7 @@ Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN) transformando
 4. **Preencher transformando decisões do PLAN em instruções imperativas** (sem repetir análises/justificativas — PROMPT_GUIDE §1.1). Para o Formato B, conferir presença e conteúdo de cada bloco do template:
    - Cabeçalho `**Ref:** / **Pré-requisito:** / **Resultado:**` (§3) — Resultado é comportamento observável, não atividade.
    - Seção `## Diretivas de Implementação` com as **7 Diretivas fixas intactas** (§5.1); preencher a Diretiva 7 com o trecho do source da lib externa cujo retorno controla fluxo, ou escrever "Nenhum contrato de lib externa controla fluxo nesta entrega".
+   - Seção `## Protocolo de execução` copiada **intacta** do template (bullets 1–8 + referência ao §10) — contrato do executor; não se adapta por entrega.
    - `## ETAPA 0 — Re-validação de premissas` **bloqueadora** (§5.3): grep/ls/cat para **cada** recurso citado; pré-requisito de entrega anterior verificado como **integrado** (`git log`/`git blame`), não só presente.
    - Cada ETAPA com `**Arquivos:**`, sub-passos e `### Validação da Etapa N` dividida em **Estática** e **Runtime** (§5.4). Pelo menos 1 ETAPA declara Runtime com comando concreto + output esperado concreto; etapa sem efeito observável leva `**Runtime:** n/a (only static)` + justificativa de 1 frase.
    - Guarda nova → teste discriminador que falha com a guarda removida; guarda crítica → prova por mutação (§6.7).
@@ -33,6 +34,7 @@ Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN) transformando
    - Seção `## ATALHO DE VALIDAÇÃO PROFUNDA`: manter **somente** em entrega crítica (persistência transacional, workers, máquina de estados, isolamento de tenant, contrato entre serviços); senão remover (nota do template).
 5. **Validações finais (todas devem passar):**
    - Formato B: `grep -c "Diretivas de Implementação" <arquivo>` → `1`; `grep -c "ETAPA 0" <arquivo>` → ≥1; `grep -c "FINDINGS E DÍVIDA TÉCNICA" <arquivo>` → ≥1.
+   - Formato B: `grep -c "## Protocolo de execução" <arquivo>` → `1`.
    - `grep -n "Runtime" <arquivo>` → pelo menos 1 bloco Runtime com comando + output concretos (nunca só "sem erros").
    - `grep -niE "\b(commit|push|merge|pull request)\b" <arquivo>` — nenhuma etapa/checklist prescreve git (§5.2 e §7.2: git é do operador humano).
    - Autorrevisão pelo "## 9. Checklist de revisão antes de executar" do PROMPT_GUIDE.
@@ -40,6 +42,6 @@ Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN) transformando
 
 ## O que esta skill NÃO faz
 
-- Não executa o PROMPT — ela o redige; a execução é um fluxo separado.
+- Não executa o PROMPT — ela o redige; a execução é o fluxo da `/run-prompt` (protocolo do PROMPT_GUIDE §10).
 - Não fecha dívidas nem arquiva o par — isso é a última etapa do próprio PROMPT (ver `/close-dt` para fechamento avulso de DT).
 - Não executa operações git.

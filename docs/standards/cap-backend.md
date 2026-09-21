@@ -14,6 +14,7 @@ Normas de organização de `srv/`, handlers, validação server-side, i18n, mode
 5. **Nunca confie em entrada externa.** Requests, payloads de fila, parâmetros de URL e webhooks são validados e sanitizados na fronteira do sistema — as anotações CDS sozinhas não bastam (ver §5).
 6. **Core fechado para modificação, aberto para extensão.** Variações de comportamento entram por composição: registro (mapa `TIPO → módulo`), estratégia ou handler adicional — nunca editando o núcleo a cada caso novo. Se adicionar uma variação exige mexer no core, redesenhe.
 7. **Fail loud, never silent.** Parâmetro obrigatório ausente ou configuração inválida lança erro claro e imediato, indicando o que falta e onde corrigir — nunca cai em default silencioso.
+8. **Escrita é CRUD guardado; action só com semântica própria.** A regra que decide se uma escrita é aceitável vive no `before` da entidade (§5), onde vale igual para tela, assistente, integração e teste. Action existe só quando o ato tem semântica que o CRUD não expressa: transição de estado com pré-condição, unidade de trabalho sobre mais de um recurso, efeito colateral que o chamador precisa conhecer, ou intenção a registrar. "Mudar um campo que o usuário edita" não justifica action — campo sensível pede guard no `before`. Action que altera dados delega ao próprio serviço para atravessar os mesmos guards; nunca escreve direto no banco (a regra teria duas sedes e divergiria na primeira correção).
 
 ## 2. Organização de `srv/`
 
@@ -102,6 +103,24 @@ Regras:
 3. Os serviços expõem **projeções** sobre as entidades do schema (`as projection on db.X`) — nunca redeclaram entidades.
 4. Mudança destrutiva (drop de coluna, troca de chave) exige migração documentada e planejada — nunca "ajuste direto" no banco de um ambiente.
 5. O modelo precisa compilar sempre: `npx cds compile srv` roda no CI e deve passar em qualquer commit.
+6. **Campo sem consumidor nasce COMENTADO** (invariante 8 do `AGENTS.md`). Modelar à frente é permitido e desejável — materializar coluna à frente, não: a coluna criada para uma funcionalidade que nunca chegou vira órfã que ninguém ousa dropar (drop é mudança destrutiva, regra 4). O campo projetado fica **no lugar exato onde viverá**, comentado, com a frente dona e a serventia em 1 linha:
+
+```cds
+entity Pedidos : cuid, managed {
+  numero : String(20) @mandatory;
+  // PENDENTE-CONSUMIDOR(F3): chave de agrupamento do faturamento, lida pelo gerador de notas.
+  // chaveFaturamento : String(200);
+}
+```
+
+   Regras do mecanismo:
+   - **Descomentar é ato da entrega que traz o call site** — nunca "já deixa ativo que depois usa". Guarda e consumidor entram juntos.
+   - O bloco comentado **não conta como entregue**: nenhum teste, doc de API ou coleção de requests o exercita, e nenhum checklist o cita **como funcionalidade**. O checklist **pode (e deve) verificar a própria marcação** — contar `PENDENTE-CONSUMIDOR` num arquivo confere que o mecanismo foi aplicado, não que o código funciona.
+   - Vale igualmente para função, action, handler, parâmetro e env var (`srv/`, libs, `mta.yaml`).
+   - **Consumidor de coluna é LEITOR, nunca escritor.** Gravar numa coluna (`INSERT`/`UPDATE`) não a consome: coluna com escritor e sem nenhum leitor em `srv/` ou numa projeção servida está sem consumidor, e o lugar dela é comentada. É a coluna órfã mais comum — nasce com o `INSERT` pronto e o extrato que a leria fica para "a próxima frente".
+   - **O marcador morre com a frente que o nomeia.** `<frente>` é uma frente que existe: PLAN em `docs/work/` ou linha do roteiro do projeto. Quando o par dessa frente vai para `docs/work/done/`, cada marcador dela já foi **consumido** (descomentado junto com o call site) ou **removido**; nunca é herdado pela entrega seguinte. Frente que não abre em duas entregas seguidas vira decisão explícita na próxima: apagar ou registrar dívida com gatilho — comentário eterno também é lixo, só que mais barato. A última ETAPA de todo PROMPT roda o inventário e decide ([TEMPLATE_PROMPT N+1.0](../process/templates/TEMPLATE_PROMPT.md)).
+   - Inventário a qualquer momento: `grep -rn "PENDENTE-CONSUMIDOR" db/ srv/ mta.yaml`. Guarda executável, quando o projeto a tiver, entra na cadeia do lint e acusa export sem leitor, coluna com escritor sem leitor e marcador de frente arquivada ou inexistente; até lá, o inventário por `grep` é o portão.
+   - **A regra é fechada: não gera deliberação em PLAN/PROMPT.** O agente escreve o código completo **no momento em que o desenho aparece** (com o contexto quente) e o ato de entrega é comentá-lo; nunca descartar o código escrito nem abrir discussão de "entra ou não entra" — a resposta é sempre: entra, comentado, até o call site chegar.
 
 ## 5. Garantias obrigatórias do handler (validação de runtime)
 
@@ -232,6 +251,7 @@ Se o projeto é multi-cliente com isolamento lógico (banco compartilhado + colu
 - Mensagem de erro genérica, sem nomear campo/referência e sem status HTTP correto.
 - Texto de erro hardcoded no handler em vez de chave i18n + builder.
 - DDL manual no banco ou coluna criada fora de `db/schema.cds`.
+- Campo, função ou action **ativos sem consumidor** na mesma entrega ("já deixa pronto para a próxima frente"), e marcador `PENDENTE-CONSUMIDOR` que sobrevive à frente que o nomeia — o lugar deles é comentado, e a frente que fecha consome ou remove (§4, regra 6).
 - Default silencioso quando configuração obrigatória está ausente.
 
 ## 12. Checklist de conformidade (PR de backend)
