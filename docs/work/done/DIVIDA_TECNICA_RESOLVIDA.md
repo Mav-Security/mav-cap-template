@@ -28,5 +28,17 @@ Formato de linha (exemplo fictício em [`DT_GUIDE.md §6.4`](../../process/DT_GU
 
 | Seção | Origem | DTs |
 |---|---|---|
+| [§1](#1--prompt_tpl_acordo_de_entrega) | [PROMPT_TPL_ACORDO_DE_ENTREGA](PROMPT_TPL_ACORDO_DE_ENTREGA.md) | nenhuma resolvida; marco de execução |
+| [§2](#2--prompt_tpl_fecho_camada_de_trabalho) | [PROMPT_TPL_FECHO_CAMADA_DE_TRABALHO](PROMPT_TPL_FECHO_CAMADA_DE_TRABALHO.md) | nenhuma resolvida; marco de execução |
 
-*Registro vazio — nenhuma DT resolvida até 2026-08-04. Ao registrar o primeiro fechamento, crie a seção `## §1 — <Origem>` abaixo e adicione-a a este índice.*
+Ao registrar um fechamento de origem nova, crie a seção `## §N — <Origem>` abaixo e adicione-a a este índice.
+
+---
+
+## §1 — PROMPT_TPL_ACORDO_DE_ENTREGA
+
+**Marco de execução, 2026-10-01.** Template 1.9.0 publicado: acordo de entrega, PLAN de coordenação, `Responsável` e `Coordenação` no TEMPLATE_PLAN, ADR-0004 aceita e ADR-0006 arquivada como rejeitada. ETAPA 8: `npm run lint:docs` exit 0 com 5 ADRs e 625 regras em 22 documentos; `npm test` com 6 suítes, 5 pass, 0 fail e 1 skip; mutação M1 reprovou com Jaccard 1.00 e o hash voltou ao original. Nenhuma DT resolvida; uma DT nova nasceu aberta, na seção §1 da [CONSOLIDADA](../../debt/DIVIDA_TECNICA_CONSOLIDADA.md).
+
+## §2 — PROMPT_TPL_FECHO_CAMADA_DE_TRABALHO
+
+**Marco de execução, 2026-10-04.** Frente `tpl` de `pf:docs/work/PLAN_PF_CONSOLIDACAO_CAMADA_DE_TRABALHO.md`: o [PLAN_PF_CAMADA_DE_TRABALHO](PLAN_PF_CAMADA_DE_TRABALHO.md) fechou como `Executado`, com o checklist §7 reexecutado e a nota de fecho, e está arquivado nesta pasta; os anexos ficam em `docs/work/anexos/PLAN_PF_CAMADA_DE_TRABALHO/`. ETAPA 5: `npm run lint:docs` com exit 0; `npm test` com 6 suítes, 5 pass, 0 fail e 1 skip. Nenhuma DT resolvida nem criada; a `DT-TPL-ADR-REJEITADA-SEM-GUARDA` segue aberta.

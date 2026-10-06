@@ -39,5 +39,22 @@ Quando uma DT é **resolvida**:
 
 | Seção | Origem | Status | DTs ativas |
 |---|---|---|---|
+| [§1](#1--prompt_tpl_acordo_de_entrega) | [PROMPT_TPL_ACORDO_DE_ENTREGA](../work/done/PROMPT_TPL_ACORDO_DE_ENTREGA.md) | executado 2026-10-01 | 1 |
 
-*Registro vazio — nenhuma DT registrada até 2026-08-04. Ao registrar a primeira DT de uma origem nova (PROMPT ou contexto), crie abaixo uma seção `## §N — <Origem>` numerada sequencialmente, adicione-a a este índice e use o formato de entrada do [`DT_GUIDE.md §6.1`](../process/DT_GUIDE.md).*
+Ao registrar a primeira DT de uma origem nova (PROMPT ou contexto), crie abaixo uma seção `## §N — <Origem>` numerada sequencialmente, adicione-a a este índice e use o formato de entrada do [`DT_GUIDE.md §6.1`](../process/DT_GUIDE.md).
+
+---
+
+## §1 — PROMPT_TPL_ACORDO_DE_ENTREGA
+
+### [PROMPT_TPL_ACORDO_DE_ENTREGA] ADR rejeitada no diretório ativo passa no lint
+
+- **ID:** DT-TPL-ADR-REJEITADA-SEM-GUARDA
+- **Tipo:** Dívida técnica
+- **Severidade:** 🟢 Baixa
+- **Arquivo afetado:** `scripts/lint-doc-links.js` (função `checkArchivedAdrs`, linha ~113)
+- **Descrição:** O README de ADRs §4 ganhou o estado `Rejeitada`, que vive em `adr/archived/`. O `[lint:adr-archived]` só procura `Substituída por` na seção Status, então uma ADR marcada `Rejeitada` e não movida passa no `npm run lint:docs`.
+- **Decisão tomada:** A entrega de 2026-10-01 era só de documentação; guarda nova exige teste discriminador e prova por mutação, que ficaram para esta DT. A única ADR rejeitada até aqui já foi movida para `archived/` no mesmo ato.
+- **Impacto / Risco:** Quem lê o diretório ativo toma a decisão rejeitada por proposta em aberto. Não quebra build nem execução.
+- **Fix proposto:** acrescentar `Rejeitada` ao padrão da linha ~113, ajustar a mensagem de erro e cobrir com teste que falha com a guarda removida.
+- **Data:** 2026-10-01

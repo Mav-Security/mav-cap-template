@@ -26,6 +26,7 @@ Regra-mãe da metodologia: **PLAN referencia ADR, nunca contém a decisão estru
 | `Proposta` | Em discussão; ainda não vigora. | `adr/` | Sim, livremente. |
 | `Aceita` | Decisão vigente no projeto. | `adr/` | **Corpo, não** — inalterável, exceto: apendar entradas na seção **Observações** ao final (regras abaixo), trocar a linha de Status e corrigir typo que não altera sentido. |
 | `Substituída por ADR-NNNN` | Deixou de vigorar; um ADR mais novo a substitui. | **`adr/archived/`** | Só a atualização de Status descrita abaixo. |
+| `Rejeitada` | Proposta que não foi aceita; o registro preserva a alternativa e o motivo. | **`adr/archived/`** | Só a linha de Status, com a data; os links internos ganham o nível a mais do arquivamento. |
 
 **Inalterabilidade do corpo + Observações** *(metodologia 1.2.0)*: o **corpo** de um ADR aceito (Contexto, Decisão, Alternativas, Consequências) não se edita. O que PODE ser feito é apendar uma seção final **`## Observações`** (criada no primeiro adendo; o TEMPLATE não a traz), com entradas **aditivas e datadas**, no formato `- **AAAA-MM-DD** — texto`, para:
 
@@ -46,25 +47,29 @@ Limite: observação **nunca muda a decisão**. Se o adendo que você quer escre
 
 O sucessor resume no Contexto o que a decisão antiga dizia e o que exatamente mudou — quem lê só o vigente não precisa abrir o arquivado para entender o presente. O passo 2 é verificado por lint: `npm run lint:docs` **quebra o build** se um ADR com Status `Substituída por` continuar no diretório ativo (`[lint:adr-archived]`).
 
+Uma ADR `Rejeitada` vai para `archived/` como a substituída (passos 2 e 3), mas não tem sucessor nem relink: fora da tabela **Arquivadas** e dos pares em `docs/work/done/`, só a ADR ou o PLAN que a rejeitou a cita, e é lá que mora o motivo, apontado na coluna da tabela Arquivadas.
+
 ## 5. Índice dos ADRs deste repositório
 
-Só o que vigora. As substituídas ficam logo abaixo, em **Arquivadas**.
+Só o que vigora. As substituídas e as rejeitadas ficam logo abaixo, em **Arquivadas**.
 
 | Nº | Título | Status |
 |---|---|---|
 | [0001](ADR-0001-metodologia-plan-prompt-dt.md) | Metodologia PLAN/PROMPT/DT | Aceita |
 | [0002](ADR-0002-apps-ui5-em-shell-separado.md) | Apps UI5 em shell separado | Aceita |
 | [0003](ADR-0003-postgresql-como-banco.md) | PostgreSQL como banco de dados | Aceita |
+| [0004](ADR-0004-metodologia-como-template-e-acordo-de-entrega.md) | Metodologia como template adaptável, com um acordo de entrega comum | Aceita |
+| [0005](ADR-0005-banco-e-multitenancy-como-opcoes-do-template.md) | Banco de dados e multitenancy como opções do template | Proposta (substituirá a 0003 quando aceita) |
 
 > Ao criar um ADR, adicione a linha aqui (a skill `/new-adr` já faz isso). O [docs/INDEX.md](../../INDEX.md) geral é gerado por script e também lista os ADRs.
 
 ### Arquivadas (`archived/`)
 
-Decisões que deixaram de vigorar. Ficam fora do índice principal e fora do diretório ativo — o conteúdo permanece intacto, para responder "por que fizemos assim antes?".
+Decisões que deixaram de vigorar ou que, rejeitadas, nunca vigoraram. Ficam fora do índice principal e fora do diretório ativo — o conteúdo permanece intacto, para responder "por que fizemos assim antes?".
 
-| Nº | Título | Substituída por |
+| Nº | Título | Substituída por, ou rejeitada |
 |---|---|---|
-| — | *(nenhuma — o diretório `archived/` nasce no primeiro arquivamento)* | — |
+| [0006](archived/ADR-0006-apps-ui5-no-repositorio-do-produto.md) | Apps UI5 no repositório do produto, em diretório próprio | Rejeitada (proposta não aceita; motivo na [ADR-0004](ADR-0004-metodologia-como-template-e-acordo-de-entrega.md), alternativa "Um repositório por produto juntando frentes com acessos distintos"; a 0002 segue vigente) |
 
 ## 6. Checklist de qualidade de um ADR
 
@@ -88,7 +93,7 @@ Decisões que deixaram de vigorar. Ficam fora do índice principal e fora do dir
 - Reutilizar ou renumerar um número de ADR (nem o de um que foi para `archived/`).
 - **Manter ADR substituída no diretório ativo** — quem lê `adr/` tem de poder confiar em tudo que está lá sem conferir Status arquivo por arquivo; o lint `[lint:adr-archived]` reprova.
 - **Apagar ADR em vez de arquivar em `archived/`** — o "por quê" da decisão anterior é justamente o que o registro existe para preservar.
-- Deixar documento vivo citando o número da ADR arquivada (fora do Contexto do sucessor, da tabela Arquivadas e dos pares em `docs/work/done/`).
+- Deixar documento vivo citando o número da ADR arquivada (fora do Contexto do sucessor, da tabela Arquivadas e dos pares em `docs/work/done/`; a rejeitada, também fora da ADR ou do PLAN que a rejeitou).
 
 ## Fontes normativas
 

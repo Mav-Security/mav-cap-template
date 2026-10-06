@@ -1,6 +1,6 @@
 # Guia de criação de PLAN
 
-Como escrever um documento PLAN — o registro de decisão arquitetural que precede toda execução — cobrindo backend CAP e, condicionalmente, apps UI5.
+Como escrever um documento PLAN — o registro de decisão arquitetural que precede toda execução — cobrindo backend CAP e, condicionalmente, apps UI5 e capacidades de IA.
 
 ## 1. O que é um PLAN
 
@@ -12,9 +12,10 @@ O PLAN serve à **análise humana prévia**: o autor revisa, ajusta e aprova ant
 
 Regras de nomenclatura e localização (detalhes em [../work/README.md](../work/README.md)):
 
-- Par com sufixo idêntico: `PLAN_<DOMINIO>_<SLUG>.md` ↔ `PROMPT_<DOMINIO>_<SLUG>.md`.
+- Par com sufixo idêntico: `PLAN_<DOMINIO>_<SLUG>.md` ↔ `PROMPT_<DOMINIO>_<SLUG>.md`. Frente de uma coordenação que recebe só o PROMPT não tem PLAN par: o PLAN dela é o de coordenação ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §4).
 - Ambos vivem em `docs/work/` enquanto ativos e são movidos para `docs/work/done/` quando concluídos (DoD de três portas — ver [PROMPT_GUIDE.md](PROMPT_GUIDE.md)).
 - O esqueleto copiável está em [templates/TEMPLATE_PLAN.md](templates/TEMPLATE_PLAN.md) — a skill `/new-plan` o copia literalmente; nunca recrie a estrutura de memória.
+- Onde mora: o PLAN da frente vive no repositório onde ela é executada; o que coordena mais de uma frente vive no repositório de planejamento, com o esqueleto de [templates/TEMPLATE_PLAN_COORDENACAO.md](templates/TEMPLATE_PLAN_COORDENACAO.md) ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §1 e §4).
 
 **Princípios que todo PLAN respeita** (definidos nos standards do repo, não repetidos aqui): schema aditivo, zero breaking changes não planejados, guard sempre no backend, i18n obrigatório. Ver [../standards/cap-backend.md](../standards/cap-backend.md) e [../standards/ui5-frontend.md](../standards/ui5-frontend.md).
 
@@ -26,15 +27,17 @@ Regras de nomenclatura e localização (detalhes em [../work/README.md](../work/
 
 **Não criar** quando: a mudança é trivial e localizada (bug fix, label); já está coberta por PLAN existente; é puramente operacional (configuração de deploy); ou é exploratória sem decisão (use rascunho fora de `docs/work/`).
 
+**Mudança em capacidade de IA nunca é trivial.** Texto de prompt, modelo, versão, parâmetro e o que chega ao modelo mudam o comportamento sem que o diff de código mostre — a mudança tem PLAN e acrescenta as seções do §4b.
+
 **Decisão estrutural vira ADR, não parágrafo de PLAN.** Se a decisão define a arquitetura do projeto de forma duradoura (banco, separação de repos, protocolo), registre-a como ADR (ver [../architecture/adr/README.md](../architecture/adr/README.md)) e faça o PLAN **referenciar** o ADR. Decisões locais ao escopo do PLAN ficam no próprio PLAN (§3.5).
 
 ---
 
 ## 3. Estrutura obrigatória (toda mudança)
 
-As seções abaixo valem para qualquer PLAN. Se a mudança inclui app UI5, acrescente também as seções condicionais do §4. Omita o que comprovadamente não se aplica (ex.: §3.4 sem schema change) — mas declare a omissão em uma linha ("Sem schema change"), nunca em silêncio.
+As seções abaixo valem para qualquer PLAN. Se a mudança inclui app UI5, acrescente também as seções condicionais do §4; se inclui capacidade de IA, as do §4b. Omita o que comprovadamente não se aplica (ex.: §3.4 sem schema change) — mas declare a omissão em uma linha ("Sem schema change"), nunca em silêncio.
 
-> **Mapeamento para o template:** no [templates/TEMPLATE_PLAN.md](templates/TEMPLATE_PLAN.md) o conteúdo é o mesmo, mas duas seções vivem em outra posição: a tabela de corrida (§3.9) é a subseção 3.2 de "Arquitetura" e a cadeia de observação (§3.8) é a subseção 5.2 de "Testes". Só a posição muda — as regras destas seções valem integralmente lá.
+> **Mapeamento para o template:** no [templates/TEMPLATE_PLAN.md](templates/TEMPLATE_PLAN.md) o conteúdo é o mesmo, mas duas seções vivem em outra posição: a tabela de corrida (§3.9) é a subseção 3.2 de "Arquitetura" e a cadeia de observação (§3.8) é a subseção 5.2 de "Testes". Só a posição muda — as regras destas seções valem integralmente lá. As seções condicionais do §4 (app UI5) e do §4b (capacidade de IA) são as seções 9 e 10 do template; a seção 11, *Contrato da frente*, é condicional pelo [ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §3.
 
 ### 3.1 Cabeçalho
 
@@ -43,13 +46,15 @@ As seções abaixo valem para qualquer PLAN. Se a mudança inclui app UI5, acres
 
 **TL;DR:** Uma a três frases: o que será construído, para que serve, qual o resultado observável.
 **Status:** Planejamento | Planejado | Executado
+**Responsável:** pessoa ou equipe que responde pela frente
+**Coordenação:** PLAN de coordenação com a versão, ou "nenhuma"
 **Dependências:** PLANs/ADRs anteriores, ou "Nenhuma"
-**Escopo:** Camadas e componentes afetados (Schema, Service, Worker, App UI5, Docs)
+**Escopo:** Camadas e componentes afetados (Schema, Service, Worker, App UI5, Capacidade de IA, Docs)
 **Arquivos afetados:**
 - `caminho/do/arquivo` — o que muda nele (1 linha)
 ```
 
-Todos os campos são obrigatórios. O TL;DR deve bastar para decidir se vale ler o resto — responda **o quê**, **onde**, **como** (stack/padrão) e **para quê**.
+Todos os campos são obrigatórios. O TL;DR deve bastar para decidir se vale ler o resto — responda **o quê**, **onde**, **como** (stack/padrão) e **para quê**. `Responsável` e `Coordenação` vêm do [ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §2; com coordenação ou executor de fora do time interno, o PLAN preenche também a seção condicional *Contrato da frente* (acordo §3).
 
 ### 3.2 §0 Premissas — decisões já tomadas (fechadas)
 
@@ -203,7 +208,7 @@ Ordenada por dependência. Referencia **arquivos de código/teste/doc** — nunc
 
 ## 4. Seções condicionais — a mudança inclui app UI5
 
-Se o escopo cria ou altera um app UI5, acrescente as seções abaixo (numeração contínua no seu PLAN). Um PLAN pode cobrir backend + frontend juntos quando compartilham região de risco; use os critérios do §6 para decidir se o app merece PLAN próprio. Convenções de estrutura de app, build e i18n: [../standards/ui5-frontend.md](../standards/ui5-frontend.md).
+Se o escopo cria ou altera um app UI5, acrescente as seções abaixo (numeração contínua no seu PLAN). Um PLAN cobre backend e frontend juntos só quando os dois vivem no mesmo repositório e compartilham região de risco; os critérios do §6 decidem se o app merece PLAN próprio. Com o app em repositório shell separado ([ADR-0002](../architecture/adr/ADR-0002-apps-ui5-em-shell-separado.md)), backend e app são frentes distintas, cada uma no seu repositório, e o trabalho que precisa das duas segue o [ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §1 e §4. Convenções de estrutura de app, build e i18n: [../standards/ui5-frontend.md](../standards/ui5-frontend.md).
 
 ### 4.1 Posicionamento — em qual shell o app vive
 
@@ -267,6 +272,52 @@ Três checklists `- [ ]`: **técnico** (ids, datasources, rotas, libs coerentes)
 
 ---
 
+## 4b. Seções condicionais — a mudança inclui capacidade de IA
+
+Se o escopo cria ou altera uma **capacidade de IA** — qualquer coisa que chame modelo de linguagem: geração embarcada, copiloto, agente, servidor MCP —, acrescente as seções abaixo (numeração contínua no seu PLAN). A norma é [../standards/ai-capabilities.md](../standards/ai-capabilities.md); este § diz **o que o PLAN declara**, e não repete a regra.
+
+**Gatilhos** (qualquer um): prompt novo ou nova versão de prompt; operação nova no registry; troca de modelo, versão ou parâmetro; mudança no que chega ao modelo (contexto, pseudonimização, recuperação); canal novo para capacidade existente; mudança de classe de risco ou de autonomia.
+
+### 4b.1 Adequação — entra nas Premissas (§3.2)
+
+Cinco premissas a mais, fechadas pelo operador antes de o PLAN sair de `Planejamento`. É o portão de adequação do [standard §5](../standards/ai-capabilities.md).
+
+| Premissa | O que fecha |
+|---|---|
+| Por que modelo | O que o código determinístico não resolve, e o degrau de complexidade escolhido (chamada única, encadeamento, agente) |
+| Baseline sem IA | Como o resultado é obtido sem modelo e quanto custa — é contra ele que a métrica se mede |
+| Métrica de sucesso | Medida observável e o valor que conta como sucesso |
+| Classe de risco e autonomia | Por operação, dentro da matriz do [standard §4](../standards/ai-capabilities.md); a maior é a da capacidade |
+| Fronteira de ação | Os sistemas em que a capacidade age e os que só lê |
+
+### 4b.2 Ficha da capacidade
+
+A ficha vive em `docs/ai/FICHA_<ID>.md` — contrato em [../ai/README.md](../ai/README.md). Capacidade **nova**: a ficha nasce em `Desenho` junto com o PLAN, pela skill `/new-ai-capability`. Capacidade **existente**: a ficha é editada diretamente junto com o PLAN, e o estado dela não muda pelo PLAN — quem o muda é a ETAPA de avaliação e snapshot do PROMPT. O PLAN a referencia e mostra só o que a mudança toca: a tabela de operações (antes e depois, quando altera) e as respostas do modelo de ameaças afetadas. Nunca copie a ficha inteira para o PLAN.
+
+### 4b.3 Desenho pelas seis camadas
+
+Para cada camada da arquitetura de referência ([standard §2](../standards/ai-capabilities.md)) que a mudança toca — canal, orquestração, porta de modelo, operações, conhecimento, governança —, o que entra e onde (`arquivo` + função, como em todo PLAN). Camada não tocada é declarada em uma linha. O degrau de complexidade é decisão do §3.5, com as opções rejeitadas.
+
+### 4b.4 Avaliação planejada — entra nos Testes (§3.7)
+
+- Casos com ID estável por origem (`G-` golden, `A-` adversarial), cada um com o grader que o confere; os adversariais mínimos e os pisos da classe são os do standard (§7.2 e §4.4); o limiar é declarado.
+- O que a suíte com dublê prova (perímetro) e o que só a suíte com modelo real prova (comportamento), com o número de amostras por caso.
+- Os testes que **proíbem** valem aqui como no §3.7: nome de modelo fora do registry, operação de classe R3 executada sem aprovação, referência fora da lista citável.
+- A cadeia de observação (§3.8) vai até o **registro de geração**: um elo confere a linha gravada — operação, versão do prompt, modelo, consumo.
+
+### 4b.5 Custo, latência e liberação
+
+- Orçamento por operação (teto de saída, tamanho de contexto, gerações por turno) e o efeito no teto por tenant.
+- O snapshot que a entrega produz: quais prompts, em que versão, com que modelo.
+- A liberação conforme a classe — sombra, canário, direta — e **como o desligamento será provado**.
+- O custo da própria avaliação com modelo real, contra o teto do ambiente de desenvolvimento.
+
+### 4b.6 Riscos que merecem linha (§3.10)
+
+Regra de prompt sem condição; instrução de forma longe do dado; dublê do modelo mais permissivo que o serviço; cache servindo resposta de prompt antigo; histórico realimentando deriva. Sintoma e regra prática de cada um: [../standards/pitfalls.md](../standards/pitfalls.md) §8.
+
+---
+
 ## 5. Convenções transversais
 
 ### 5.1 Diagramas — ASCII art
@@ -279,7 +330,7 @@ Se o PLAN introduz endpoint, action, entidade ou parâmetro novos, o PROMPT deri
 
 ### 5.3 Conhecimento descoberto vira pitfall versionado
 
-Armadilha de framework, contrato de lib ou comportamento de runtime descoberto durante o desenho do PLAN vai para [../standards/pitfalls.md](../standards/pitfalls.md) — não para a memória local de quem descobriu.
+Armadilha de framework, contrato de lib ou comportamento de runtime descoberto durante o desenho do PLAN vai para [../standards/pitfalls.md](../standards/pitfalls.md) — não para a memória local de quem descobriu. O que serve a outros projetos vira proposta ao template; a memória do agente só aponta a sede ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §1).
 
 ### 5.4 Operações git ficam fora do PLAN
 
@@ -352,7 +403,7 @@ Ao marcar **Executado**, acrescente logo após o cabeçalho uma **nota de fecho*
 > **Sucessor:** PLAN/DT derivados, se houver.
 ```
 
-A nota de fecho é o que transforma o PLAN arquivado em material de aprendizado: um PLAN executado sem nota de fecho perde exatamente a parte que o próximo autor precisava ler. Com a nota escrita e as DTs sincronizadas (ver [DT_GUIDE.md](DT_GUIDE.md)), o par PLAN/PROMPT é movido para `docs/work/done/`.
+A nota de fecho é o que transforma o PLAN arquivado em material de aprendizado: um PLAN executado sem nota de fecho perde exatamente a parte que o próximo autor precisava ler. Com a nota escrita e as DTs sincronizadas (ver [DT_GUIDE.md](DT_GUIDE.md)), o par PLAN/PROMPT é movido para `docs/work/done/`. Na frente que recebe só o PROMPT, a nota de fecho é de quem coordena, no PLAN de coordenação, depois da última frente; a frente deixa o que a execução revelou nos findings do PROMPT ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §4).
 
 ---
 
@@ -378,6 +429,9 @@ A nota de fecho é o que transforma o PLAN arquivado em material de aprendizado:
 | Copiar documentação inteira de API para o PLAN | Referenciar e listar só o subset usado (§4.3) |
 | App no shell errado (público/roles/serviços incoerentes) | Decidir o posicionamento antes de tudo (§4.1) |
 | Frontend como barreira de segurança | Guard sempre no backend (§4.6) |
+| Capacidade de IA sem adequação nas Premissas (por que modelo, baseline, métrica, classe e autonomia, fronteira de ação) | §4b.1 — cinco premissas fechadas antes de `Planejado` |
+| "Ajuste de prompt" tratado como mudança trivial, sem PLAN | §2 e §4b — prompt é artefato versionado; texto novo é versão nova |
+| Avaliação planejada como "testar com alguns exemplos" | §4b.4 — casos com ID, grader e limiar; adversariais bloqueantes |
 | Sobre-decompor em PLANs triviais / portfólio heterogêneo | §6 — agrupar por região + risco + tamanho |
 | Abstração prematura (helper compartilhado com 1 consumidor) | Implementar quando houver 2+ consumidores reais |
 | PLAN sem testes ou checklist | Sem critério de aceite = sem PLAN |
@@ -389,7 +443,7 @@ A nota de fecho é o que transforma o PLAN arquivado em material de aprendizado:
 Antes de aprovar (Status → Planejado) e derivar o PROMPT:
 
 - [ ] TL;DR responde o quê, onde, como e para quê
-- [ ] Cabeçalho completo (Status, Dependências, Escopo, Arquivos afetados)
+- [ ] Cabeçalho completo (Status, Responsável, Coordenação, Dependências, Escopo, Arquivos afetados)
 - [ ] §0 Premissas fechadas, com correção de premissa herdada quando houver
 - [ ] Contexto com estado atual (arquivo:linha), problema específico e objetivo verificável
 - [ ] Toda entidade/recurso citado marcado EXISTENTE, NOVA ou PENDENTE-CONSUMIDOR, com grep validador rodado
@@ -399,6 +453,8 @@ Antes de aprovar (Status → Planejado) e derivar o PROMPT:
 - [ ] Caminho concorrente novo → tabela de corrida preenchida com números
 - [ ] Riscos com mitigação; checklist grepável; ordem de execução sem operações git
 - [ ] Mudança inclui app UI5 → seções do §4 presentes (posicionamento, integração, UX com ASCII, roles, shell)
+- [ ] Mudança inclui capacidade de IA → seções do §4b presentes (adequação nas Premissas, ficha, camadas, avaliação planejada, custo e liberação) e `npm run lint:ai` verde
+- [ ] Coordenação ou executor de fora do time interno → seção 11 *Contrato da frente* presente ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §3)
 - [ ] Tamanho dentro do alvo (300–700 linhas de código) ou decisão de portfólio documentada
 - [ ] O documento pode ser lido isoladamente por uma IA.
 
@@ -407,8 +463,11 @@ Antes de aprovar (Status → Planejado) e derivar o PROMPT:
 ## 10. Fontes normativas
 
 - [templates/TEMPLATE_PLAN.md](templates/TEMPLATE_PLAN.md) — esqueleto copiável deste guia (usado pela skill `/new-plan`).
+- [templates/TEMPLATE_PLAN_COORDENACAO.md](templates/TEMPLATE_PLAN_COORDENACAO.md) — esqueleto do PLAN que coordena mais de uma frente.
+- [ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) — o que é comum entre frentes e repositórios.
 - [PROMPT_GUIDE.md](PROMPT_GUIDE.md) — o artefato de execução derivado do PLAN; DoD de três portas.
 - [DT_GUIDE.md](DT_GUIDE.md) — ciclo de dívida técnica que o fecho do PLAN sincroniza.
 - [../work/README.md](../work/README.md) — nomenclatura do par PLAN/PROMPT e fluxo para `done/`.
 - [../architecture/adr/README.md](../architecture/adr/README.md) — quando a decisão vira ADR.
 - [../standards/cap-backend.md](../standards/cap-backend.md), [../standards/ui5-frontend.md](../standards/ui5-frontend.md), [../standards/testing.md](../standards/testing.md), [../standards/pitfalls.md](../standards/pitfalls.md) — normas que todo PLAN respeita.
+- [../standards/ai-capabilities.md](../standards/ai-capabilities.md) e [../ai/README.md](../ai/README.md) — norma e ficha das capacidades de IA (§4b).

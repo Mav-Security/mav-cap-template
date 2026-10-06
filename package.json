@@ -23,8 +23,11 @@
     "build": "cds build --production",
     "deploy": "cds deploy --to postgres",
     "test": "node scripts/run-all-tests.js",
-    "lint:docs": "node scripts/lint-doc-links.js && node scripts/lint-adr-principle.js && node scripts/lint-regra-uma-sede.js && node scripts/gen-index.js --check",
+    "test:evals": "node scripts/run-all-tests.js --only test/evals/",
+    "lint:docs": "node scripts/lint-doc-links.js && node scripts/lint-adr-principle.js && node scripts/lint-regra-uma-sede.js && node scripts/gen-index.js --check && node scripts/check-ai-capacidades.js",
+    "lint:ai": "node scripts/check-ai-capacidades.js",
     "gen:index": "node scripts/gen-index.js",
+    "gen:ai": "node scripts/check-ai-capacidades.js --gen",
     "init": "node scripts/init-project.js"
   },
   "cds": {

@@ -319,7 +319,7 @@ Padrão master-detail com rotas nomeadas (`master` → lista, `detail` → `Enti
 
 ## 8. Pipeline de build — apps são servidas de `dist/`
 
-**Regra-mãe**: em ambiente deployado, o runtime serve exclusivamente o artefato buildado. **Editar `webapp/` exige rebuild do `dist/` da app para ter efeito.** Um "fix" aplicado só no fonte, sem rebuild + redeploy do módulo, é um fix inerte.
+**Regra-mãe**: em ambiente deployado, o runtime serve exclusivamente o artefato buildado. **Editar `webapp/` exige rebuild do `dist/` da app para ter efeito.** Um "fix" aplicado só no fonte, sem rebuild + redeploy do módulo, é um fix inerte. Quem builda e deploya é o agente, em ciclo, como a porta de runtime manda (`docs/process/PROMPT_GUIDE.md` §5.4); git é do operador.
 
 ### 8.1 Pipeline por app
 

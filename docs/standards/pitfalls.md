@@ -1,6 +1,6 @@
 # Armadilhas conhecidas (pitfalls)
 
-Catálogo versionado das armadilhas genéricas de CAP, PostgreSQL, Cloud Foundry/BTP, UI5 e processo — cada item no formato Sintoma → Causa → Regra prática.
+Catálogo versionado das armadilhas genéricas de CAP, PostgreSQL, Cloud Foundry/BTP, UI5, processo e IA — cada item no formato Sintoma → Causa → Regra prática.
 
 ## 1. Como usar este catálogo
 
@@ -12,7 +12,7 @@ Formato fixo de cada item:
 - **Causa** — o mecanismo real por trás do comportamento.
 - **Regra prática** — o que fazer (e o que nunca fazer), de forma verificável.
 
-Para acrescentar um item novo, siga a §8. Os itens estão agrupados por tema: CAP runtime (§2), banco e SQL (§3), deploy CF/BTP (§4), UI5 (§5), testes (§6) e processo (§7).
+Para acrescentar um item novo, siga a §9. Os itens estão agrupados por tema: CAP runtime (§2), banco e SQL (§3), deploy CF/BTP (§4), UI5 (§5), testes (§6), processo (§7) e IA — modelo, prompt e avaliação (§8).
 
 ## 2. CAP runtime
 
@@ -246,13 +246,83 @@ Para acrescentar um item novo, siga a §8. Os itens estão agrupados por tema: C
 
 - **Sintoma:** a mesma armadilha custa horas de novo, meses depois, porque a lição ficou na cabeça de quem depurou ou na memória local de um agente.
 - **Causa:** conhecimento operacional não versionado não sobrevive à troca de pessoas, de máquinas nem de sessões de agente.
-- **Regra prática:** toda armadilha descoberta em execução (contrato de lib, comportamento de framework, mania de driver, defeito de processo) entra **neste arquivo**, no mesmo PR que a contornou — formato da §8. Se a armadilha revelou dívida a corrigir, registre-a também pelo fluxo do [DT_GUIDE](../process/DT_GUIDE.md).
+- **Regra prática:** toda armadilha descoberta em execução (contrato de lib, comportamento de framework, mania de driver, defeito de processo) entra **neste arquivo**, no mesmo PR que a contornou — formato da §9. Se a armadilha revelou dívida a corrigir, registre-a também pelo fluxo do [DT_GUIDE](../process/DT_GUIDE.md).
 
-## 8. Como registrar uma armadilha nova
+### 7.6 Revisão adversarial com agente que pode ESCREVER muta o código de produção
 
-1. Escolha a seção temática (§2–§7) e acrescente um subitem numerado com título de uma linha que resuma a armadilha.
+- **Sintoma:** durante a validação de uma entrega, uma guarda de integridade de artefato (hash de arquivo, conferência de pacote) acusa divergência que **não se reproduz**: o comando isolado passa em seguida, o arquivo tem o conteúdo esperado, e a falha volta minutos depois. Um build chega a falhar e o seguinte passa. O instinto é culpar o ambiente — sistema de arquivos sincronizado, antivírus, cache.
+- **Causa:** a revisão adversarial foi delegada a agentes com ferramenta de **escrita**, e um deles tomou a pergunta "esta guarda pegaria a mutação X?" como instrução para **aplicar** a mutação na árvore viva. Ele reverte depois, o que torna o sintoma intermitente e apaga o rastro. Enquanto a mutação está aplicada, qualquer build ou empacotamento pode levá-la adiante — e a revisão passa a ser a fonte do defeito que ela deveria achar.
+- **Regra prática:** revisão adversarial roda em agente de **leitura** — o [revisor-adversarial](../../.claude/agents/revisor-adversarial.md) deste repositório é declarado sem as ferramentas de edição de arquivo, e o shell que lhe resta para medir ainda escreve, por isso a configuração não basta. No enunciado, proíba alteração explicitamente e mande **raciocinar** sobre "e se X mudasse", nunca executar. E prove: tire uma impressão digital (hash de conteúdo de todo arquivo versionável) **antes** e confira **depois** — a prova de que a revisão não escreveu é a comparação, não a promessa nem a configuração. Prova por mutação de verdade roda em **cópia isolada** da árvore. Antes de atribuir a uma guarda flutuação de ambiente, meça o conteúdo do arquivo: guarda de hash não flutua.
+
+## 8. IA — modelo, prompt e avaliação
+
+As normas que estas armadilhas originaram estão em [ai-capabilities.md](ai-capabilities.md); aqui fica o que se observa quando elas são violadas.
+
+### 8.1 Regra de prompt sem condição vira frase pronta — o modelo nega evidência que existe
+
+- **Sintoma:** resposta bem formada afirma "nenhum registro foi encontrado" e, no mesmo texto, cita o total de registros. Nenhuma guarda acusa: o resultado é `OK`, nada foi descartado, nada foi truncado.
+- **Causa:** a regra do caso vazio foi escrita sem condição ("evidência vazia é resposta: diga que não há registros"). Ela entrega ao modelo uma frase pronta, que ele usa como abertura mesmo com evidência. E uma **negação não tem âncora nem citação**: toda conferência de referência olha o que foi citado, e numa negação não há o que conferir. Baixar a temperatura não corrige — no caso de origem, piorou.
+- **Regra prática:** regra de caso-limite no prompt é **condicional a um valor que o contexto traz** ("se o total for 0…"), com a proibição explícita do contrário ("com total maior que 0, nunca afirme ausência"). O que é obrigatório se escreve como obrigação: regra que só proíbe ("nunca cite fora do bloco") deixa o comportamento desejado opcional — e a obrigação vem com escotilha declarada para quando não se aplica. A suíte tem, para sempre, o caso de evidência cheia com um grader que reprova a negação ([ai-capabilities.md](ai-capabilities.md) §7.3).
+
+### 8.2 Uma execução não prova comportamento de modelo — amostre, e meça a hipótese antes de codar
+
+- **Sintoma:** ajuste de prompt "validado" com uma chamada volta a falhar no dia seguinte; ou duas hipóteses plausíveis de causa (redação ambígua, temperatura) são implementadas em sequência e nenhuma muda o resultado.
+- **Causa:** a saída é amostra de uma distribuição. Uma execução boa convive com um defeito que aparece em uma de cada quatro; e a intuição sobre a causa erra — no caso de origem, as duas primeiras hipóteses caíram quando medidas.
+- **Regra prática:** comportamento de modelo se afirma sobre N amostras da mesma entrada, com o N da classe da capacidade ([ai-capabilities.md](ai-capabilities.md) §4.4). Na suíte, o caso roda até N amostras, para na primeira que falha e só passa com as N. Hipótese de causa é medida **antes** de virar mudança, e aí a forma é **"k de N"**: uma sonda monta a entrada real pelo caminho de produção, troca em memória só a variável candidata e chama N vezes, sem gravar nada. Para separar "o modelo não fez" de "o perímetro descartou" de "não havia o que fazer", a sonda lê o que chegou ao modelo **e** o que ele devolveu, antes de qualquer filtro.
+
+### 8.3 Instrução longe do ponto de escrita perde — e o histórico realimenta a deriva
+
+- **Sintoma:** a resposta sai no idioma ou no formato errado de forma intermitente em conversa nova, e de forma **estável** numa conversa que já tem uma resposta fora do padrão.
+- **Causa:** a instrução vivia só no bloco de sistema; entre ela e o ponto em que o modelo escreve entram o histórico e a evidência. E o histórico reapresenta as respostas anteriores: a primeira fora do padrão vira exemplo em todo turno seguinte — a deriva deixa de ser aleatória e vira **estado da conversa**.
+- **Regra prática:** instrução que governa a forma da saída (idioma, formato, tamanho) é reafirmada no **fim da mensagem do usuário**, junto do dado. O caso que discrimina é conversa **existente** cuja última resposta está fora do padrão, mais pergunta nova — conversa nova passa e esconde o defeito. A posição da instrução no prompt de maior versão de cada identificador é conferível por script.
+
+### 8.4 Marcador de template que ninguém preenche: viaja literal, vira a palavra "undefined" ou derruba a chamada
+
+- **Sintoma:** o modelo recebe `{locale}` literal, ou `ESCREVA EM: undefined`; ou o serviço de orquestração recusa o template com erro de parâmetro não usado — exatamente no caminho de degradação, quando um recurso opcional está desligado.
+- **Causa:** um render ingênuo devolve intacto o marcador que não conhece e escreve `undefined` quando a chave existe sem valor. Já um serviço gerenciado de templates **recusa** o marcador que nenhum módulo alimenta: o mesmo arquivo de prompt não serve, por si, aos caminhos com e sem o recurso opcional.
+- **Regra prática:** o render falha alto com marcador sem valor. O caso de teste afirma sobre o **payload enviado**, não sobre o arquivo de prompt. Quem tem interruptor de recurso opcional (desligamento, indisponibilidade, espera) **retira o marcador** antes de enviar, e o caminho degradado tem caso próprio — é ele que roda quando algo já está errado.
+
+### 8.5 Dublê do modelo mais permissivo que o serviço — ou contornado pelo módulo
+
+- **Sintoma:** suíte verde e a primeira chamada real falha; ou uma bateria inteira passa e, despejando as consultas que o banco falso de fato recebeu, as que os casos deveriam exercitar não estão lá.
+- **Causa:** (a) o transporte dublado devolve sucesso para qualquer payload, e o serviço real recusa o que a bancada aceitou; (b) o módulo usa a dependência importada no topo do arquivo em vez da injetada por parâmetro — em produção são o mesmo objeto, na bancada não, e os casos afirmam sobre contexto vazio.
+- **Regra prática:** toda recusa medida no serviço real é **ensinada ao dublê** — a regra no dublê pega qualquer regressão naquele ponto; a asserção no caso pega só aquele caso. Dependência entra por parâmetro até a folha. Caso que afirma sobre dado derivado (agregado, rótulo, junção) exige que o dublê **tenha** o dado, e a prova de que o caso não mede o vazio é a mutação. Mesma família do item 6.3.
+
+### 8.6 Idempotência de turno que casa só a chave devolve a resposta de outra pergunta
+
+- **Sintoma:** nova tentativa com a mesma chave de idempotência e uma pergunta **diferente** devolve a resposta anterior, marcada como repetição, com custo zero e nenhum sinal no envelope.
+- **Causa:** a arbitragem confere a chave, o dono e a completude do turno — nunca o conteúdo do pedido. O mecanismo protege a nova tentativa legítima e, no mesmo movimento, transforma um escorregão do cliente em resposta plausível para a pergunta errada.
+- **Regra prática:** repetição só quando o pedido é o mesmo, comparado aparado nas pontas. Chave reusada com pedido diferente é **recusa tipada** (conflito), antes de qualquer chamada paga: com chave única não existe "seguir como turno novo". Ao endurecer a guarda, leia a intenção dos casos existentes — um fixture descuidado pode estar codificando o comportamento frouxo.
+
+### 8.7 Filtro de conteúdo é opt-in, e o bloqueio depois de gerar ainda cobra
+
+- **Sintoma:** sem o filtro configurado, um pedido impróprio recebe 200 com uma recusa educada do próprio modelo — indistinguível de resposta boa. Com o filtro, o bloqueio de saída chega como erro HTTP e o consumo daquela chamada some do extrato.
+- **Causa:** num serviço de orquestração gerenciado, o módulo de filtro só roda se for declarado no pedido. O filtro de **saída** reprova depois de o modelo gerar — a chamada custou —, e o corpo do erro ainda traz os contadores de consumo.
+- **Regra prática:** o filtro é declarado por operação no registry, e o que fica sem filtro leva o motivo escrito. Bloqueio é **resultado tipado e registrado** — tratá-lo como exceção desfaz a transação e leva o registro junto. O consumo da chamada reprovada é apurado. E contador de consumo ausente ou parcial na resposta do provedor é falha por campo, nunca `|| 0`.
+
+### 8.8 Transação aberta durante a geração prende o pool — e o produto inteiro para por causa da IA
+
+- **Sintoma:** com algumas conversas em andamento, requisições que nada têm a ver com IA começam a falhar por tempo de aquisição de conexão.
+- **Causa:** a chamada ao modelo leva segundos e acontece dentro da transação do request; cada geração em voo segura uma conexão do pool até terminar.
+- **Regra prática:** conferência de teto, gravação e apuração usam transações **curtas e próprias**, antes e depois da chamada; nenhuma conexão fica retida durante a geração. Dimensionamento do pool: item 2.2.
+
+### 8.9 Prompt publicado editado no lugar: o cache serve o texto antigo e o registro passa a mentir
+
+- **Sintoma:** depois de "um ajuste pequeno" no prompt, parte das respostas segue vindo com a redação antiga; e o registro de geração aponta a mesma versão para textos produzidos por prompts diferentes.
+- **Causa:** a **versão** do prompt está na chave do cache e no registro de geração; o **texto** não. Editar o arquivo da versão publicada muda o comportamento sem mudar a identidade.
+- **Regra prática:** o par (identificador, versão) é imutável — texto novo é versão nova, e o call site passa a apontá-la. A trava de hash torna isso executável: `npm run lint:ai` reprova prompt publicado alterado ([ai-capabilities.md](ai-capabilities.md) §8.2).
+
+### 8.10 Recurso de plataforma recém-habilitado responde erro opaco por horas
+
+- **Sintoma:** logo depois de habilitar um recurso gerenciado de IA (recuperação de documentos, por exemplo), toda chamada a ele responde erro interno genérico, por horas, enquanto o estado administrativo diz que o provisionamento terminou. Alterações administrativas no mesmo período são recusadas por conflito.
+- **Causa:** o provisionamento é assíncrono e longo, e o estado administrativo não cobre aquele passo. O erro genérico é o que o gateway responde durante a janela.
+- **Regra prática:** antes de concluir "a capacidade não existe nesta conta ou região", repita **a mesma requisição** depois da janela — e só então investigue cabeçalhos e payload. O código trata erro de servidor de recurso opcional como degradação com espera, nunca como falha da operação inteira. O recurso é habilitado no provisionamento do ambiente, não na primeira chamada. Disponibilidade por região: item 4.4.
+
+## 9. Como registrar uma armadilha nova
+
+1. Escolha a seção temática (§2–§8) e acrescente um subitem numerado com título de uma linha que resuma a armadilha.
 2. Preencha o formato fixo — **Sintoma**, **Causa**, **Regra prática** — nessa ordem. Generalize: nada de nomes de entidades, apps ou serviços específicos do seu domínio; a armadilha precisa fazer sentido para o próximo projeto.
-3. Se a regra prática merece virar norma permanente, proponha também a mudança no guia correspondente ([cap-backend.md](cap-backend.md), [ui5-frontend.md](ui5-frontend.md) ou [testing.md](testing.md)) e apenas referencie daqui.
+3. Se a regra prática merece virar norma permanente, proponha também a mudança no guia correspondente ([cap-backend.md](cap-backend.md), [ui5-frontend.md](ui5-frontend.md), [testing.md](testing.md) ou [ai-capabilities.md](ai-capabilities.md)) e apenas referencie daqui.
 4. Rode `npm run lint:docs` (valida links e regenera a checagem do índice) antes de concluir.
 
 Checklist de qualidade do item novo:
@@ -265,8 +335,9 @@ Checklist de qualidade do item novo:
 - [ ] Links relativos resolvem (`npm run lint:docs` verde).
 - [ ] O documento pode ser lido isoladamente por uma IA.
 
-## 9. Fontes normativas
+## 10. Fontes normativas
 
+- [ai-capabilities.md](ai-capabilities.md) — normas das capacidades de IA (porta de modelo, prompts, avaliação, snapshot); as armadilhas da §8 são o que as motivou.
 - [cap-backend.md](cap-backend.md) — normas do backend CAP (handlers, validação, SQL cru delega os detalhes finos para cá).
 - [ui5-frontend.md](ui5-frontend.md) — normas UI5/Fiori e o pipeline de build `webapp/` → `dist/`.
 - [testing.md](testing.md) — pirâmide de testes, contrato de saída 0/42/FAIL e como criar suítes novas.

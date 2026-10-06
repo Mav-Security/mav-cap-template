@@ -10,6 +10,7 @@ O projeto organiza os testes em camadas, da mais barata para a mais cara. Toda s
 |---|---|---|---|---|
 | Unitária | `test/lib/` | `node` puro, sem dependências | Funções e helpers de `srv/lib/` isolados, com stubs locais | Nenhuma — passa antes do `npm install` |
 | Integração | `test/integration/` | `node` puro (smoke) ou `cds.test` + mocha (HTTP) | Modelo CDS, serviços, handlers, contratos de API | `@sap/cds` instalado; ausente → SKIP |
+| Avaliação de IA | `test/evals/` | `node` puro, sobre o harness de `test/evals/support/` | Capacidades de IA: o perímetro com dublê do modelo e o comportamento com modelo real, sobre os mesmos casos (§5b) | Com dublê: nenhuma. Com modelo real: variável de ambiente e credencial; ausente → SKIP |
 | Runtime real | (validação de PLAN/PROMPT) | Comando concreto contra o sistema de verdade | A terceira porta do DoD — output esperado observado | Ambiente alvo disponível |
 
 Princípios:
@@ -33,7 +34,7 @@ Regras do contrato:
 1. **SKIP é exclusivo de ambiente.** Arquivo de produção ausente, export errado ou modelo que não compila é **defeito** → FAIL, nunca 42. A pergunta discriminante: "instalar/configurar algo externo resolveria?" Se não, é FAIL.
 2. **Toda saída 42 imprime o motivo** na forma `SKIP: <motivo e como habilitar>` (primeira linha relevante do stdout). O runner exibe esse motivo no sumário — um SKIP nunca fica invisível.
 3. **FAIL imprime evidência.** A suíte termina com um resumo `Resultado: N passed, M failed` e cada cenário reprovado aparece com o rótulo `FAIL: <cenário>`.
-4. **Timeout é FAIL.** O runner mata suítes que excedem o orçamento (180 s) e as reporta com exit 124.
+4. **Timeout é FAIL.** O runner mata suítes que excedem o orçamento (180 s por padrão; `TEST_SUITE_TIMEOUT_MS` o altera) e as reporta com exit 124.
 
 ## 3. O runner: `scripts/run-all-tests.js`
 
@@ -42,10 +43,10 @@ O [runner](../../scripts/run-all-tests.js) é o alvo do `npm test` e a única po
 Comportamento:
 
 1. **Descoberta:** varre `test/**/test-*.js` recursivamente, em ordem determinística. Arquivos de apoio (fixtures, stubs) não seguem o padrão `test-*.js` e por isso não são executados — coloque-os em `test/**/support/`.
-2. **Execução:** cada suíte roda como processo filho `node <arquivo>`, com cwd na raiz do projeto e timeout de 180 s.
+2. **Execução:** cada suíte roda como processo filho `node <arquivo>`, com cwd na raiz do projeto e o orçamento de tempo do §2 (180 s por padrão), impresso no cabeçalho da execução.
 3. **Interpretação:** exit 0 → PASS, 42 → SKIP (com motivo), outro → FAIL (com a cauda do output).
 4. **Sumário:** uma linha por suíte + totais; SKIPs sempre listados com motivo; FAILs listados com o comando de reprodução.
-5. **Exit code do runner:** `0` somente se nenhuma suíte falhou; qualquer FAIL → `1`. Zero suítes descobertas também é falha (a árvore de testes foi quebrada).
+5. **Exit code do runner:** `0` somente se nenhuma suíte falhou; qualquer FAIL → `1`. Zero suítes descobertas também é falha (a árvore de testes foi quebrada) — e o mesmo vale para um filtro `--only` que não casa nenhuma: verde sobre o vazio não existe.
 
 Uso:
 
@@ -53,6 +54,9 @@ Uso:
 npm test                                  # tudo, saída compacta
 node scripts/run-all-tests.js --verbose   # reemite a saída integral de cada suíte
 node scripts/run-all-tests.js --bail      # para na primeira falha
+node scripts/run-all-tests.js --only test/evals/   # só as suítes cujo caminho contém o trecho
+npm run test:evals                        # atalho do filtro acima
+TEST_SUITE_TIMEOUT_MS=900000 npm run test:evals    # orçamento maior por suíte (avaliação com modelo real)
 node test/lib/test-exemplo-unit.js        # reproduz UMA suíte isolada
 ```
 
@@ -110,11 +114,34 @@ Suítes de integração HTTP de verdade usam `cds.test` sob mocha. Quatro armadi
 3. **`console.log` dentro do teste pode ser engolido** pelo reporter. Evidência de probe vai para um arquivo (JSON) e é lida depois — não confie em stdout.
 4. **O cliente HTTP do `cds.test` sanitiza payloads** (remove chaves como `constructor`/`__proto__`). Para testar essas chaves, use `http.request` cru — senão o teste vira falso-verde. E entidade de chave composta exige o key predicate completo na URL (`Entidade(a=...,b=...)`), montado a partir de `entity.elements`; com chave incompleta o CAP responde 400 **antes** de qualquer validação de payload, mascarando o que se queria testar.
 
+## 5b. Suítes de avaliação de IA (`test/evals/`)
+
+Capacidade de IA é avaliada por suíte como qualquer outro código — a norma do que avaliar, com quantos casos e com que limiar é [ai-capabilities.md](ai-capabilities.md) §7. Esta seção diz só como essas suítes se encaixam no contrato deste documento.
+
+| Arquivo | Papel |
+|---|---|
+| `test/evals/test-eval-<id>.js` | Suíte com **dublê** do modelo: roda sempre em `npm test`; é Porta 2 |
+| `test/evals/test-eval-<id>-modelo.js` | Suíte com **modelo real**: opt-in por variável de ambiente; é evidência da Porta 3 |
+| `test/evals/casos/<id>.jsonl` | Os casos, um por linha — lidos pelas duas suítes |
+| [`test/evals/support/eval-harness.js`](../../test/evals/support/eval-harness.js) | O harness: leitura dos casos, graders embutidos, veredito e exit code |
+| `test/evals/support/esqueleto-eval-suite.js`, `casos-exemplo.jsonl` | Esqueletos copiáveis — arquivos de apoio, não executados pelo runner (§3) |
+
+Como o contrato do §2 se aplica:
+
+1. **Suíte sem casos é FAIL.** Arquivo de casos ausente, vazio ou ilegível é defeito — a pergunta discriminante do §2 responde "não": instalar algo externo não o resolveria. O mesmo vale para configuração inválida, grader desconhecido ou argumento de grader mal escrito: reprovação estrutural sai rotulada `FAIL: [estrutura] …` e entra na contagem.
+2. **A suíte de modelo real sai 42 sem o ambiente**, pela função `skipSeAusente` do harness (variável ausente, vazia, `0` ou `false`), e o motivo aparece em todo sumário do `npm test`: a avaliação que não rodou fica visível, nunca disfarçada de PASS.
+3. **O fecho é o de toda suíte** — `Resultado: N passed, M failed` — precedido da taxa, do limiar e de cada motivo de reprovação. `N` conta casos aprovados; `M` conta casos reprovados mais reprovações estruturais.
+4. **Chamada que nunca resolve é FAIL, não exit 0.** O harness impõe prazo por chamada ao alvo e a cada grader; sem ele, uma promessa pendente encerraria o processo com 0 antes do fecho.
+5. **Os pisos vêm da classe.** A suíte declara o ID e a classe da ficha; o harness aplica os pisos de casos e de amostras do [ai-capabilities.md](ai-capabilities.md) §4.4, e reduzir um deles exige nomear na suíte a premissa do PLAN que o autoriza.
+6. **Orçamento de tempo.** Avaliação com modelo real multiplica casos por amostras: rode a suíte direto com `node`, ou eleve o orçamento do runner com `TEST_SUITE_TIMEOUT_MS`.
+
+O harness tem o próprio guard-do-guard, [test-eval-harness.js](../../test/lib/test-eval-harness.js): cada motivo de reprovação tem um caso que o provoca, e a tabela de pisos do standard é comparada com a constante do harness. Mudou o harness, rode-o.
+
 ## 6. Como criar uma suíte nova
 
 Receita completa:
 
-1. **Escolha a camada** (§1): lógica isolada → `test/lib/`; contrato de serviço/modelo → `test/integration/`.
+1. **Escolha a camada** (§1): lógica isolada → `test/lib/`; contrato de serviço/modelo → `test/integration/`; capacidade de IA → `test/evals/`, a partir do esqueleto (§5b).
 2. **Nomeie** o arquivo `test-<assunto>.js` (obrigatório: prefixo `test-`, senão o runner não o descobre). Assunto em kebab-case, específico: `test-validacao-enum.js`, não `test-misc.js`.
 3. **Escreva o cabeçalho**: bloco de comentário com os cenários numerados (`F1…Fn` ou `T1…Tn`), o comando de execução e as pré-condições de ambiente (se houver).
 4. **Implemente no padrão do repo** (§4.2): require direto, stubs locais, harness `assert`, resumo final, `process.exit`.
@@ -152,6 +179,7 @@ Checklist antes de dar a suíte por pronta:
 ## 9. Fontes normativas
 
 - [pitfalls.md](pitfalls.md) — catálogo completo de armadilhas de CAP/BTP/CF/UI5 (sintoma → causa → regra).
+- [ai-capabilities.md](ai-capabilities.md) — o que uma suíte de avaliação de IA tem de cobrir (§7) e os pisos por classe de risco (§4.4).
 - [cap-backend.md](cap-backend.md) — normas do backend CAP cujos módulos estas suítes cobrem.
 - [00_Contrato_de_Erro.md](../api/00_Contrato_de_Erro.md) — envelope de erro verificado pela suíte unitária de exemplo.
 - [PROMPT_GUIDE.md](../process/PROMPT_GUIDE.md) — Validação Estática + Runtime por etapa e o DoD de três portas.

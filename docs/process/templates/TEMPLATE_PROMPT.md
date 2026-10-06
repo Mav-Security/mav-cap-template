@@ -10,7 +10,7 @@ Esqueleto copiável de PROMPT Formato B: 7 Diretivas fixas, ETAPA 0 bloqueadora,
 
 # PROMPT — <Título da entrega>
 
-**Ref:** `PLAN_<NOME>.md` (linkar após substituir o placeholder — o par vive na mesma pasta; fonte da verdade das decisões — este PROMPT executa, não re-decide); <implementação de referência `arquivo:linha`>; <docs de API/arquitetura relevantes>.
+**Ref:** `PLAN_<NOME>.md` (linkar após substituir o placeholder — o par vive na mesma pasta; na frente que recebe só o PROMPT, o PLAN de coordenação por `<id>:caminho` com a versão, como manda o acordo de entrega §4; fonte da verdade das decisões — este PROMPT executa, não re-decide); <implementação de referência `arquivo:linha`>; <docs de API/arquitetura relevantes>.
 **Pré-requisito:** <PROMPTs anteriores integrados na main (verificar na ETAPA 0), ou "Nenhum">.
 **Resultado:** <estado final esperado em 1-3 frases verificáveis — comportamento observável, valores concretos, não atividade>.
 
@@ -38,7 +38,7 @@ Contrato de conduta da execução — lista completa de paradas e formato do rel
 4. **Ao fechar cada etapa** — rode o bloco `Validação da ETAPA N` e reporte 1-2 linhas com o resultado-chave verbatim (grep/exit code/contagens); falha trivial no escopo da etapa: corrija e re-rode sem consultar.
 5. **PARE somente se** (lista fechada, §10.2): grep da ETAPA 0 diverge; âncora `arquivo:linha` inexistente; shape/contrato real difere do assumido; comando de validação falha com erro não trivial; ambiguidade sem caminho conservador claro; seria preciso inventar nome/caminho/shape/valor; finding crítico; dúvida de fronteira.
 6. **NÃO pare para**: confirmar etapa verde, anunciar o próximo passo, re-perguntar o que o PLAN/PROMPT já decidem, registrar finding não-crítico (tabela + seguir).
-7. **Deploy não é parada** — validação runtime exigindo `mbt build`/`cf deploy`: o agente executa e valida, sem pedir ao operador. Ambiente genuinamente indisponível (sem login/credencial/dados) → `DT-VALIDATION-RUNTIME-PENDING-<NN>` com comando exato + output esperado concreto + bloqueador — nunca "smoke pendente — checks listados"; o par não é arquivado com ela aberta.
+7. **Deploy não é parada, nem no shell** — build, `mbt build`, `cf deploy` e a sonda em navegador são do agente, em ciclo até a ETAPA fechar, última volta contra o deployado. Bloqueio de plataforma → parada do §10.2. Item de juízo do operador ou ambiente indisponível → `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>`, só com esses itens. Git nunca aparece como pendência.
 8. **RELATÓRIO FINAL** no formato do §10.4 — linha-resumo, arquivos tocados, tabela de findings preenchida NO arquivo, as 3 portas com evidência real, estado do par; git nunca (operador).
 
 ## Contexto
@@ -87,6 +87,8 @@ git blame -L<ini>,<fim> <arquivo>   # "00000000 (Not Committed Yet)" => NÃO int
 
 <Objetivo em 1 frase.>
 
+> Entrega de capacidade de IA (PROMPT_GUIDE §5.6): capacidade **nova** tem, como primeiro item da primeira ETAPA que cria código dela, o cabeçalho da ficha de `Desenho` para `Construção`; capacidade **no ar** não muda de estado nem de seções 4 e 5 até a ETAPA de avaliação. Prompt novo nasce na ETAPA de código que o consome: arquivo `srv/ai/prompts/<id-do-prompt>.v<N+1>.md`, call site apontando para ele e `npm run gen:ai`, na mesma ETAPA — com `grep -c "<id-do-prompt>.v<N+1>.md" srv/ai/prompts/prompts.lock.json` → 1 na validação estática dela.
+
 ### 1.1 <Passo específico>
 
 <Instrução imperativa. Snippet completo para função nova; antes/depois para alteração:>
@@ -109,14 +111,19 @@ git blame -L<ini>,<fim> <arquivo>   # "00000000 (Not Committed Yet)" => NÃO int
 - [ ] `grep -n "<token>" <arquivo>` → <resultado exato: contagem/linha>
 - [ ] `node --check <arquivo>` / `npx tsc --noEmit` / `cds compile srv/` sem erros
 
-**Runtime** (pelo menos 1 ETAPA do PROMPT deve declarar):
+**Runtime** (pelo menos 1 ETAPA do PROMPT deve declarar; os dois blocos, sempre — PROMPT_GUIDE §5.4):
 
-- [ ] Comando: `<comando concreto que executa o caminho alterado contra dependência real>`
-  Output esperado (**concreto**, nunca "sem erros"): `<valor específico — ex.: SELECT retorna 'X'; suíte termina "N passed, 0 failed", exit 0>`
-- [ ] Sem ambiente para rodar? Registrar `DT-VALIDATION-RUNTIME-PENDING-<NN>` na tabela de findings com os 3 campos obrigatórios: (1) comando exato, (2) output esperado concreto, (3) bloqueador — o par não é arquivado antes de o operador rodar.
+*Prova de máquina — o agente executa, em ciclo, e cola o output:*
+- [ ] `<build>` → exit 0; `<check pós-build>` → OK
+- [ ] `<deploy>` → `<linha final esperada>`
+- [ ] `<sonda em navegador ou sessão autenticada>` → `<output concreto, nunca "sem erros">`
 
-> Para etapa sem efeito observável (docs, rename, arquivamento), substituir o bloco Runtime por:
-> `**Runtime:** n/a (only static) — <1 frase justificando por que não há caminho observável a validar>.`
+*Juízo do operador — só o que é gosto; cada item diz onde olhar, o que tem de aparecer e o que era antes:*
+- [ ] `<tela>`: `<o que aparece>` (antes: `<o que era>`)
+
+> Sem item de juízo? Apague o segundo bloco. Sem item de máquina? A ETAPA está errada: entrega de UX ainda tem controle que existe e clique que dispara.
+> Ambiente genuinamente indisponível → `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` com comando exato, output esperado e bloqueador. Bloqueio de plataforma é parada, não pendência.
+> Etapa sem efeito observável (docs, rename, arquivamento): `**Runtime:** n/a (only static) — <1 frase>`.
 
 **Após concluir:** documentar findings.
 
@@ -162,6 +169,49 @@ git blame -L<ini>,<fim> <arquivo>   # "00000000 (Not Committed Yet)" => NÃO int
 
 ---
 
+## ETAPA 4 — Avaliação e snapshot da capacidade de IA (Complexidade: Média)
+
+**Arquivos:** `test/evals/casos/<id>.jsonl`, `test/evals/test-eval-<id>.js`, `test/evals/test-eval-<id>-modelo.js`, `docs/ai/FICHA_<ID>.md`, `docs/ai/INVENTARIO.md` (e `srv/ai/prompts/prompts.lock.json` só em leitura — os prompts nascem nas ETAPAs de código)
+
+> Obrigatória quando a entrega cria ou altera prompt, modelo, parâmetro, operação, contexto ou conhecimento de uma capacidade de IA ([../PROMPT_GUIDE.md](../PROMPT_GUIDE.md) §5.6); senão, apague a etapa inteira e renumere.
+> `<ID>` é o da ficha; `<id>` é o mesmo ID em minúsculas, com hífen no lugar do sublinhado; `<id-do-prompt>` é o do arquivo de prompt.
+
+### 4.1 Suítes, casos e graders
+
+<Capacidade nova: criar as duas suítes e o arquivo de casos a partir dos esqueletos (skill `/new-ai-capability`, parte B), declarando o ID e a classe da ficha. Capacidade existente: acrescentar os casos novos. Os casos são os do PLAN, com os mesmos IDs; grader próprio, se houver, na suíte. Os pisos saem da classe — a suíte não os declara, salvo exceção autorizada por premissa do PLAN.>
+
+### 4.2 Trava, ficha e inventário
+
+- Trava conferida: os prompts criados nas ETAPAs de código já estão em `prompts.lock.json` (cada ETAPA rodou `npm run gen:ai`); nenhum publicado mudou. Prompt fora da trava aqui é ETAPA de código incompleta — rodar `npm run gen:ai` lá e olhar o diff.
+- Ficha, **depois** de a avaliação com modelo real fechar e as transcrições serem lidas: <seções 2, 4 e 5 atualizadas na mesma mudança que a linha nova `S<n>` do histórico; estado `<Sombra | Canário | Ativa>`>. Capacidade no ar fica em `<estado atual>` até aí; capacidade nova fica em `Construção`.
+- `npm run gen:ai` — regenera o inventário com a ficha atualizada.
+
+### Validação da Etapa 4
+
+**Estática:**
+
+- [ ] `npm run lint:ai` → exit 0
+- [ ] `grep -c '"<id-do-prompt>.v<N+1>.md"' srv/ai/prompts/prompts.lock.json` → 1 (cada prompt que as ETAPAs de código criaram)
+- [ ] `grep -c '"id":' test/evals/casos/<id>.jsonl` → <total de casos>
+- [ ] `grep -c "TROQUE" test/evals/test-eval-<id>.js test/evals/test-eval-<id>-modelo.js test/evals/casos/<id>.jsonl` → 0 em cada arquivo
+
+**Runtime** (os dois blocos — PROMPT_GUIDE §5.4 e §5.6):
+
+*Prova de máquina — o agente executa e cola o output:*
+- [ ] `node test/evals/test-eval-<id>.js` → `Resultado: <N> passed, 0 failed`, exit 0 (dublê; Porta 2)
+- [ ] `AI_EVAL=1 node test/evals/test-eval-<id>-modelo.js` → `Taxa: <k>/<N> (<P>%) — limiar <L>%`, exit 0 — cada caso com as amostras da classe, parando na primeira que falha (modelo real; Porta 3)
+- [ ] Com a Porta 3 inteira atravessada (a linha acima **e** o bloco de juízo abaixo): `Linha para a ficha` impressa pela suíte copiada, sem alteração, para o campo `Última avaliação`; linha nova `S<n>` no histórico de snapshots, citando os prompts e o modelo, na mesma mudança que as seções 4 e 5 e o estado; `npm run gen:ai`; `npm run lint:ai` → exit 0 no estado novo
+
+*Juízo do operador — transcrições, lidas por quem não construiu:*
+- [ ] <n> transcrições dos casos <IDs>, em `<onde estão>`: `<o que tem de aparecer em cada uma>` (antes: `<o que era>`)
+
+> Qualquer item da Porta 3 pendente — sem credencial de modelo, teto do ambiente estourado, transcrições por ler — segura a ficha no estado em que estava e deixa o snapshot fora do histórico; a prova de máquina indisponível vira `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` com o comando acima, o output esperado e o bloqueador.
+> Defeito achado na leitura vira caso novo (que falha) antes de virar correção.
+
+**Após concluir:** documentar findings.
+
+---
+
 ## ETAPA N — Validação consolidada (Complexidade: Baixa)
 
 **Arquivos:** somente execução.
@@ -172,7 +222,7 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
 
 - [ ] `<suíte 1>` → `<N> passed, 0 failed`, exit 0
 - [ ] `<suíte completa do repo>` → sem regressão vs baseline; anotar contagens na tabela de findings
-- [ ] Comando impossível no ambiente do executor → `DT-VALIDATION-RUNTIME-PENDING-<NN>` (comando + output esperado + bloqueador de arquivamento)
+- [ ] Comando impossível no ambiente do executor → `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` (comando + output esperado + bloqueador de arquivamento) (bloqueio de plataforma é parada, não pendência)
 
 ---
 
@@ -209,6 +259,8 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
   ```
 
   > **PLAN compartilhado:** se o PLAN-pai cobre N PROMPTs irmãos e algum ainda não concluiu, MANTER o PLAN em `docs/work/` até o último irmão concluir.
+  >
+  > Frente que recebe só o PROMPT: não há PLAN par neste repositório; move-se só o PROMPT, e o PLAN de coordenação fica com quem coordena (acordo de entrega §4).
 - [ ] Atualizar links cruzados: `grep -rln "work/PROMPT_<NOME>\|work/PLAN_<NOME>" docs/ srv/ test/ | grep -v "/done/"` — para cada hit, trocar o caminho antigo por `docs/work/done/<arquivo>.md`.
 - [ ] DoD parcial (fase adiada, validação operacional pendente, dívida crítica bloqueando)? **NÃO mover** — nota no cabeçalho: `**Status (AAAA-MM-DD):** parcial — <o que falta>. Move para done/ após <gatilho>.`
 
@@ -218,7 +270,7 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
 - [ ] `grep -r "DT-<ID>" docs/debt/` → **0** ocorrências para cada dívida fechada (removida de CONSOLIDADA, PENDENTES e REPRESADAS — não tachada)
 - [ ] `grep -c "DT-<ID>" docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md` → ≥1 (seção dedicada + marco)
 - [ ] Para cada DT nova: `grep -c "DT-<ID>" docs/debt/DIVIDAS_PENDENTES.md` → 1 **e** `grep -c "DT-<ID>" docs/debt/DIVIDA_TECNICA_CONSOLIDADA.md` → ≥1
-- [ ] `ls docs/work/PROMPT_<NOME>.md` → não existe; `ls docs/work/done/PROMPT_<NOME>.md docs/work/done/PLAN_<NOME>.md` → presentes
+- [ ] `ls docs/work/PROMPT_<NOME>.md` → não existe; `ls docs/work/done/PROMPT_<NOME>.md docs/work/done/PLAN_<NOME>.md` → presentes (só o PROMPT, na frente que recebe só o PROMPT)
 - [ ] `grep -rln "work/PROMPT_<NOME>" docs/ | grep -v "/done/"` → 0 links quebrados
 
 **Runtime:** n/a (only static) — sincronização de registries e arquivamento; nenhum caminho de código.
@@ -233,6 +285,7 @@ Registrar o baseline do HEAD **antes** de atribuir qualquer falha a esta entrega
 | 1 | <descrição> | <...> | <...> |
 | 2 | <bateria discriminadora + mutações> | <...> | <...> |
 | 3 | <registro de parâmetros/docs> | Baixa | <...> |
+| 4 | <avaliação e snapshot da capacidade de IA — apagar se não se aplica> | Média | suítes de avaliação e casos, ficha, inventário |
 | N | Validação consolidada | Baixa | somente execução |
 | N+1 | Sync de registries de dívida + arquivamento do par | Trivial | registries + este par |
 

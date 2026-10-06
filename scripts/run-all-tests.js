@@ -21,6 +21,10 @@
 //   npm test                                    # tudo, saída compacta
 //   node scripts/run-all-tests.js --verbose     # reemite a saída de cada suíte
 //   node scripts/run-all-tests.js --bail        # para na primeira falha
+//   node scripts/run-all-tests.js --only test/evals/   # só as suítes cujo caminho
+//                                               # contém o trecho (`npm run test:evals`)
+//   TEST_SUITE_TIMEOUT_MS=900000 npm test       # orçamento por suíte (padrão 180000 ms) —
+//                                               # avaliação com modelo real é lenta
 
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -29,12 +33,29 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const TEST_DIR = path.join(ROOT, 'test');
 const SKIP_EXIT_CODE = 42;
-const PER_SUITE_TIMEOUT_MS = 180000;
+const TIMEOUT_PADRAO_MS = 180000;
+const TIMEOUT_MAXIMO_MS = 24 * 60 * 60 * 1000;
+// Só inteiro decimal positivo vale. Qualquer outra coisa (vazio, "abc", "0", "1.5",
+// "-5", "0x10") cai no padrão — nunca vira "sem limite" nem "mata na hora" em silêncio.
+// O orçamento efetivo é impresso no cabeçalho da execução.
+const PER_SUITE_TIMEOUT_MS = (() => {
+  const bruto = String(process.env.TEST_SUITE_TIMEOUT_MS || '').trim();
+  if (!/^\d+$/.test(bruto) || Number(bruto) < 1) return TIMEOUT_PADRAO_MS;
+  return Math.min(Number(bruto), TIMEOUT_MAXIMO_MS);
+})();
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2);
 const VERBOSE = argv.includes('--verbose') || argv.includes('-v');
 const BAIL = argv.includes('--bail');
+// `--only <trecho>` ou `--only=<trecho>`; repetido, vale o primeiro.
+const I_ONLY = argv.findIndex((a) => a === '--only' || a.startsWith('--only='));
+const ONLY = (() => {
+  if (I_ONLY === -1) return null;
+  const a = argv[I_ONLY];
+  const valor = a.startsWith('--only=') ? a.slice('--only='.length) : argv[I_ONLY + 1];
+  return valor && !valor.startsWith('--') ? valor.split(path.sep).join('/') : null;
+})();
 
 // ── Cores (desligadas sem TTY ou sob NO_COLOR) ───────────────────────────────
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -111,18 +132,31 @@ function skipReason(r) {
 // ── Main ─────────────────────────────────────────────────────────────────────
 function main() {
   const startedAt = Date.now();
-  const suites = discoverSuites();
+  const todas = discoverSuites();
 
-  console.log(bold('\nmav-novo-projeto — suíte completa'));
-  console.log(dim(`node ${process.version}  •  cwd ${ROOT}`));
+  console.log(bold(`\nmav-novo-projeto — ${ONLY ? 'suítes selecionadas' : 'suíte completa'}`));
+  console.log(dim(`node ${process.version}  •  cwd ${ROOT}  •  orçamento por suíte ${fmtMs(PER_SUITE_TIMEOUT_MS)}`));
 
-  if (suites.length === 0) {
+  if (todas.length === 0) {
     console.error(red('\nNenhuma suíte encontrada em test/**/test-*.js — a árvore de testes está quebrada.'));
     console.error(dim('O template nasce com test/lib/test-exemplo-unit.js e test/integration/test-exemplo-service.js.'));
     return 1;
   }
 
-  header(`Suítes descobertas: ${suites.length} (test/**/test-*.js, via node)`);
+  if (I_ONLY !== -1 && !ONLY) {
+    console.error(red('\n--only exige um trecho de caminho (ex.: --only test/evals/ ou --only=test/evals/).'));
+    return 1;
+  }
+  const suites = ONLY ? todas.filter((s) => s.includes(ONLY)) : todas;
+  // Filtro que não casa nada é erro: "0 suítes, nenhuma falhou" seria um verde sobre o vazio.
+  if (suites.length === 0) {
+    console.error(red(`\nNenhuma suíte casa com --only "${ONLY}" (${todas.length} descoberta(s) em test/**/test-*.js).`));
+    return 1;
+  }
+
+  header(ONLY
+    ? `Suítes selecionadas por --only "${ONLY}": ${suites.length} de ${todas.length}`
+    : `Suítes descobertas: ${suites.length} (test/**/test-*.js, via node)`);
   const width = Math.max(...suites.map((s) => s.length));
   const results = [];
 

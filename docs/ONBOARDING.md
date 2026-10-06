@@ -14,7 +14,7 @@ Roteiro mínimo para humanos e agentes antes da primeira edição: ordem de leit
 Na raiz do repositório (Node.js >= 20):
 
 - `npm test` — roda `scripts/run-all-tests.js`, que descobre e agrega as suítes de `test/`. Contrato de saída por suíte: `0` = PASS, `42` = SKIP (pré-condição ausente, ex.: `@sap/cds` não instalado — o unit passa mesmo sem `npm install`), qualquer outro código = FAIL. Detalhes em [standards/testing.md](standards/testing.md).
-- `npm run lint:docs` — valida todos os links relativos dos `.md` e confere se [INDEX.md](INDEX.md) está em dia; se acusar defasagem, rode `npm run gen:index` e inclua o INDEX atualizado na sua mudança.
+- `npm run lint:docs` — valida todos os links relativos dos `.md` e confere se [INDEX.md](INDEX.md) está em dia; se acusar defasagem, rode `npm run gen:index` e inclua o INDEX atualizado na sua mudança. A mesma cadeia confere as capacidades de IA — fichas, trava de prompts e inventário ([ai/README.md](ai/README.md)); sozinha, ela é `npm run lint:ai`, e o que é gerado se atualiza com `npm run gen:ai`.
 
 Os dois rodam no CI ([../.github/workflows/ci.yml](../.github/workflows/ci.yml)) — mudança que os quebra não entra.
 
@@ -33,6 +33,7 @@ Os dois rodam no CI ([../.github/workflows/ci.yml](../.github/workflows/ci.yml))
 
 - **Achar documentação:** [INDEX.md](INDEX.md), o mapa gerado de `docs/`.
 - **Sintoma estranho em CAP/BTP/UI5:** [standards/pitfalls.md](standards/pitfalls.md) — e, se você resolver uma armadilha nova, registre-a lá (nunca em memória local de agente).
+- **Vai mexer em algo que chama modelo de linguagem** (prompt, modelo, copiloto, agente, servidor MCP): [standards/ai-capabilities.md](standards/ai-capabilities.md) antes de tudo, e a ficha da capacidade em [ai/](ai/README.md).
 - **Procedimento operacional (diagnóstico, incidente):** [operations/runbooks/README.md](operations/runbooks/README.md).
 - **Decisões já tomadas (não rediscutir em PLAN):** [architecture/adr/README.md](architecture/adr/README.md).
 - **Dúvida de processo:** [process/PLAN_GUIDE.md](process/PLAN_GUIDE.md), [process/PROMPT_GUIDE.md](process/PROMPT_GUIDE.md) e [process/DT_GUIDE.md](process/DT_GUIDE.md).

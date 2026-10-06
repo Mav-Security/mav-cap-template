@@ -68,7 +68,8 @@ Antes de criar filho/sucessor para resolver dívida residual ou continuar entreg
 Regras do cabeçalho:
 
 - **Referências dizem o que copiar/seguir**, nunca citam sem propósito: `` `app_x` — mesma stack; copiar scaffolding ``, `` `docs/api/<contrato>.md` — contrato das actions ``.
-- Caminhos **sempre resolvíveis a partir do arquivo** (relativos) ou absolutos quando o PROMPT cruza repositórios — o executor não conhece a estrutura do projeto.
+- Caminhos relativos à raiz do repositório onde o PROMPT vive, que é o cwd de toda ETAPA, inclusive quando a sessão abre numa pasta acima dele — o executor não conhece a estrutura do projeto. Outro repositório nunca é editado: quando precisa ser lido, é citado por `<id>:caminho`, e a mudança que ele exigir vira entrega coordenada ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §5).
+- Frente de uma coordenação que recebe só o PROMPT: a **Ref** cita o PLAN de coordenação por `<id>:caminho` com a versão ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §4).
 - **Resultado** descreve comportamento observável, não atividade ("campo X passa a retornar Y", não "implementar campo X").
 
 ---
@@ -217,6 +218,27 @@ Cada ETAPA termina com um bloco de validação em duas camadas:
 - [ ] Output esperado **concreto** — valor específico, nunca "sem erros". Ex.: `SELECT campo FROM tabela WHERE id='<uuid>'` retorna `'VALOR'`.
 - [ ] Quando o ambiente do executor não permite (sem `node_modules`, sem banco, sem login na plataforma): registrar `DT-VALIDATION-RUNTIME-PENDING` na tabela de findings com **3 campos obrigatórios**: (1) comando exato, (2) output esperado concreto, (3) bloqueador — o par não pode ser arquivado antes de o operador rodar (§7).
 
+**Sessão autenticada no DEV — obrigatória quando há credencial, sem pedir.** Havendo na conversa credencial de **usuário temporário de DEV**, informada pelo operador agora ou antes, o executor **abre a sessão e exercita o artefato deployado** como parte da validação de runtime, sem perguntar se deve. O mesmo vale quando o operador pede a verificação com outras palavras. A receita executável é a skill [`/sessao-dev`](../../.claude/skills/sessao-dev/SKILL.md); esta seção diz **quando** ela se aplica e **o que** ela tem de provar.
+
+O degrau importa porque são quatro, e só os dois últimos falam do produto no ar:
+
+| Degrau | O que exercita | O que ainda não prova |
+|---|---|---|
+| Bancada com dublês | O código do working tree | Que o deployado é esse código; que o servidor concorda |
+| Sonda no contêiner | O servidor deployado, com autenticação **simulada** | Autorização real; que o artefato servido é o esperado; o caminho do usuário |
+| Sessão autenticada | Rota pública, token real, autorização real, **artefato baixado de `dist/`** | Renderização |
+| **Navegador** | **Renderização e comportamento**: a página abre sem exceção, o controle existe, o clique dispara a requisição certa, o texto é o esperado, a rede mostra o que a entrega afirma | **Juízo**: legibilidade, harmonia, adequação |
+
+Com a sessão aberta, a validação inclui, no mínimo: (1) o serviço **recusa** sem token e responde com ele; (2) os dados chegam pelo **mesmo caminho da tela**, não por atalho; (3) os artefatos que o navegador baixaria são comparados com a fonte — paridade de conteúdo, bundles de idioma depois de desescapar, coluna×célula das tabelas e todo caminho de binding da view contra quem o escreve no controller.
+
+**Quem executa: o agente, em ciclo.** Build, deploy e a sonda em navegador são do agente, em todo repositório do produto (backend e shell), em ciclo build → prova → ajuste até a ETAPA fechar. A última volta roda contra o artefato **deployado**, com a pós-condição de build verde antes do deploy e o exit do build capturado antes de qualquer pipe. Build que falha por bloqueio de plataforma (login, instância parada, entitlement) é parada do §10.2, nunca pendência. **Git não entra:** commit, push, PR e merge são do operador e não são porta, dívida nem pendência (§7).
+
+**O que a sessão NÃO fecha:** renderização. **O que o navegador NÃO fecha: juízo.** Se ficou legível, bonito, no lugar certo é do olho do operador. Por isso toda ETAPA de runtime traz DOIS blocos: **Prova de máquina** (comando + output, executados pelo agente) e **Juízo do operador** (item, onde olhar, o que tem de aparecer, o que era antes). A `DT-VALIDATION-RUNTIME-PENDING` só carrega itens do segundo bloco — ou ambiente genuinamente indisponível — e o par segue sem arquivar até o operador confirmar esses itens (§7). ETAPA com bloco de juízo e sem bloco de máquina é reprovada em revisão e pela guarda `check-prompt-validacoes`: entrega de UX ainda tem controle que existe e clique que dispara.
+
+**Transição, até o ferramental de navegador existir** (`tools/navegador/` no repositório do shell, entregável do PLAN de ferramental de navegador do projeto): o agente sobe até a sessão autenticada; os itens de **comportamento** que o navegador provaria entram na dívida marcados `aguarda degrau 4`, ao lado dos de juízo, e o operador confirma os dois tipos. Esta cláusula sai da norma no arquivamento daquele PLAN, e os itens `aguarda degrau 4` de dívidas ainda abertas passam ao agente.
+
+**Higiene da credencial, sem exceção:** a senha entra por variável de ambiente e **nunca** é escrita em arquivo, nem em log, nem em linha de comando repetida; o token pode ficar em cache no diretório de rascunho durante a bateria e é **apagado no fim**; nada disso entra no repositório. Credencial de DEV é temporária e rotacionável — o que a torna utilizável, não descartável.
+
 **ETAPAs sem efeito observável** (docs, rename, limpeza de comentários, arquivamento):
 
 - [ ] Linha `**Runtime:** n/a (only static)` + 1 frase justificando por que não há caminho observável a validar.
@@ -239,6 +261,42 @@ O template traz uma seção final opcional, `ATALHO DE VALIDAÇÃO PROFUNDA` (re
 - **Critério de criticidade:** **CRÍTICO** = a entrega toca persistência transacional, workers, máquina de estados, isolamento de tenant ou contrato entre serviços → **manter e preencher** a seção. **SIMPLES** (mudança localizada sem essas superfícies) ou **FRONTEND PURO** → **remover** a seção inteira. **MEIO-TERMO** (não se encaixa com clareza em nenhuma categoria) → **perguntar ao operador** e registrar a resposta no campo `Categoria` (`confirmado com o usuário em <data>`).
 - **Quando preencher:** na redação do PROMPT, junto com as etapas. A seção **não é executada** durante a entrega original — é consumida apenas se o smoke pós-deploy identificar comportamento inesperado não explicado pelas dívidas declaradas.
 - **Anti-padrões de preenchimento:** manter a seção em entrega simples "por garantia" (ruído que dilui o sinal); preencher objetos-chave com generalidades ("verificar que funciona") em vez de comando exato + valor esperado; duplicar as validações das ETAPAs — a seção serve ao diagnóstico pós-deploy, não ao DoD (§7).
+
+### 5.6 ETAPA de avaliação e snapshot — entrega que toca capacidade de IA
+
+PROMPT derivado de um PLAN com as seções do [PLAN_GUIDE §4b](PLAN_GUIDE.md) — prompt, modelo, parâmetro, operação, contexto ou conhecimento de uma capacidade de IA — carrega uma ETAPA dedicada, depois das ETAPAs de código e antes da validação consolidada. Ela não é uma quarta porta: distribui pelas três portas do §7 o que a norma exige nos portões de avaliação e de liberação ([../standards/ai-capabilities.md](../standards/ai-capabilities.md) §5). O esqueleto está em [templates/TEMPLATE_PROMPT.md](templates/TEMPLATE_PROMPT.md).
+
+O estado da ficha durante as ETAPAs de código depende de a capacidade existir ou não ([../ai/README.md](../ai/README.md) §3):
+
+- **Capacidade nova:** a primeira ETAPA que cria código dela muda o cabeçalho de `Desenho` para `Construção` — é o primeiro item dessa ETAPA. A guarda cobra da ficha o desenho completo, e só. A capacidade ganha suíte, snapshot e o estado seguinte nesta ETAPA de avaliação.
+- **Capacidade no ar:** o estado **não muda** durante a entrega — `Ativa` continua `Ativa` —, e a ficha continua descrevendo o snapshot vigente até esta ETAPA. Seções 4 e 5 mudam junto com a linha nova do histórico, depois de a avaliação fechar; mudá-las antes deixa o snapshot vigente citando prompts e modelo que a ficha já não declara, e o lint reprova. Prompt novo convive com o publicado no diretório (versão nova é arquivo novo, §8.2 da norma) até a ficha o adotar.
+
+Prompt novo nasce na ETAPA de código que o consome — arquivo `srv/ai/prompts/<id-do-prompt>.v<N+1>.md`, call site apontando para ele, `npm run gen:ai` registrando-o na trava, tudo na mesma ETAPA. Editar a versão publicada reprova no lint; a correção é a versão nova, nunca alterar o hash na trava.
+
+O que esta ETAPA entrega, nesta ordem:
+
+1. **As suítes e os casos** — capacidade nova: as duas suítes e o arquivo de casos nascem aqui, dos esqueletos (skill `/new-ai-capability`, parte B). Capacidade existente: os casos novos entram no arquivo. Em qualquer dos dois, os casos são os do PLAN, com os mesmos IDs; guarda nova do perímetro (allowlist, conferência de referência, recusa) entra com o teste discriminador do §6.7.
+2. **A trava conferida** — `npm run lint:ai` prova que todo prompt que as ETAPAs de código criaram está registrado e que nenhum publicado mudou. Prompt fora da trava aqui é ETAPA de código que não rodou `gen:ai`; a correção é rodá-lo e olhar o diff.
+3. **Ficha atualizada** — operações, modelo, prompts, e o estado que a entrega alcança.
+4. **Snapshot novo** no histórico da ficha, citando os prompts e o modelo, só depois de a avaliação com modelo real fechar — e, em capacidade no ar, na mesma mudança que as seções 4 e 5.
+
+Validação da ETAPA:
+
+| Camada | O que roda | Esperado |
+|---|---|---|
+| Estática | `npm run lint:ai` | exit 0 — ficha, trava de prompts e inventário coerentes |
+| Runtime — prova de máquina (Porta 2) | `node test/evals/test-eval-<id>.js` | `Resultado: N passed, 0 failed` — o harness já reprova a suíte que não cumpre os pisos da classe |
+| Runtime — prova de máquina (Porta 3) | `AI_EVAL=1 node test/evals/test-eval-<id>-modelo.js`, com a credencial da porta de modelo no ambiente | taxa no limiar, com as amostras da classe; a saída inteira colada nos findings; a `Linha para a ficha` copiada, sem alteração, para o cabeçalho da ficha |
+| Runtime — juízo do operador (Porta 3) | Leitura de transcrições: quantas, de quais casos, onde estão | O que tem de aparecer em cada uma, e o que era antes |
+
+Regras:
+
+- **Avaliação com modelo real é prova de máquina, e é do agente** — como build e deploy no §5.4. Ela só vira `DT-VALIDATION-RUNTIME-PENDING` com ambiente genuinamente indisponível (sem credencial de modelo, teto do ambiente estourado).
+- **Estado e snapshot só avançam com a Porta 3 inteira atravessada.** Qualquer item pendente — a prova de máquina, ou a leitura das transcrições pelo operador — segura a ficha no estado em que estava e deixa o snapshot fora do histórico. Capacidade no ar continua no snapshot anterior; capacidade nova continua em `Construção`.
+- **Uma execução não valida mudança de prompt.** Cada caso roda até o número de amostras da classe e para na primeira que falha; hipótese de causa é medida com sonda, reportada como "k de N", antes de virar mudança ([../standards/pitfalls.md](../standards/pitfalls.md) §8.2).
+- **A régua não se ajusta para passar.** Piso de casos e de amostras abaixo do da classe só com a exceção nomeada na suíte (`excecaoDePiso`), citando pelo nome o PLAN cuja premissa a autoriza — o harness reprova a exceção sem `PLAN_…`; caso restrito ao dublê só quando não se reproduz com modelo real.
+- **Transcrição é item de juízo, com par de olhos.** Quem construiu o prompt não é o único a ler: o bloco *Juízo do operador* nomeia quantas transcrições, de quais casos e o que tinha de aparecer.
+- **Todo defeito achado na leitura vira caso antes de virar correção** — caso novo de origem `producao` ou `adversarial`, que falha; depois a correção que o faz passar.
 
 ---
 
@@ -333,11 +391,11 @@ Um PROMPT só está **concluído** quando atravessa as 3 portas, nesta ordem:
 |---|---|---|
 | **1 — Checklist verde** | Todas as validações estáticas de todas as ETAPAs verdes | Greps com resultado esperado + `node --check`/`tsc`/`cds compile` sem erros |
 | **2 — Suíte verde** | Suíte de testes do repositório verde, sem regressão vs baseline (contrato 0/42/FAIL — ver [testing.md](../standards/testing.md)) | `npm test` → exit 0; contagens anotadas na tabela de findings |
-| **3 — Runtime observado** | Pelo menos 1 ETAPA com validação runtime executada e output concreto conferido; **nenhuma `DT-VALIDATION-RUNTIME-PENDING` ativa** | Comando + output real colados na tabela de findings |
+| **3 — Runtime observado** | Pelo menos 1 ETAPA com validação runtime executada e output concreto conferido; **nenhuma `DT-VALIDATION-RUNTIME-PENDING` ativa com item de prova de máquina** (§5.4) | Comando + output real colados na tabela de findings; itens de juízo confirmados pelo operador |
 
 É a mesma trinca do [DT_GUIDE.md](DT_GUIDE.md) §4.2 (checklist verde + suíte verde + validação em runtime observada). A **sincronização de registries e o arquivamento do par (§7.2) não são uma porta**: são a consequência obrigatória pós-DoD, executada depois de as 3 portas atravessadas.
 
-**Bloqueador:** PROMPT com `DT-VALIDATION-RUNTIME-PENDING` ativa **não pode** ser movido para `docs/work/done/` até o operador confirmar o runtime e fechar a dívida.
+**Bloqueador:** PROMPT com `DT-VALIDATION-RUNTIME-PENDING` ativa **não pode** ser movido para `docs/work/done/` até o operador confirmar os itens de juízo e fechar a dívida. **O arquivamento não espera git:** commit, push e PR são do operador, fora do DoD, e nunca aparecem em nota de "parcial" nem em dívida.
 
 ### 7.1 Estrutura de pastas
 
@@ -381,6 +439,7 @@ Todo PROMPT que resolve, descarta ou cria dívidas inclui como **última etapa**
 
 - [ ] Mover PROMPT **e** PLAN de `docs/work/` para `docs/work/done/`.
   > **PLAN compartilhado:** se o PLAN-pai cobre N PROMPTs irmãos e algum ainda não concluiu, MANTER o PLAN em `docs/work/` até o último irmão concluir — senão os links dos PROMPTs em curso quebram.
+  > Frente que recebe só o PROMPT: não há PLAN par neste repositório; move-se só o PROMPT, e o PLAN de coordenação fica com quem coordena ([ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) §4).
 - [ ] Atualizar links cruzados que referenciavam o caminho antigo: `grep -rln "work/PROMPT_<NOME>\|work/PLAN_<NOME>" docs/ srv/ test/ | grep -v "/done/"` → 0 links quebrados após a correção.
 - [ ] Registrar marco de execução na RESOLVIDA (sumário de 1-2 linhas + dívidas resolvidas/criadas + contagens de teste).
 
@@ -418,7 +477,7 @@ Todo PROMPT que resolve, descarta ou cria dívidas inclui como **última etapa**
 | Paridade "X = Y" usada como premissa sem diff dos dois lados | Colar os 2 trechos com `arquivo:linha`; cláusulas, não prosa (§6.6) |
 | Guarda nova sem teste que falha quando removida | Teste discriminador / prova por mutação (§6.7) |
 | PROMPT que termina só com `node --check` + grep | Pelo menos 1 ETAPA runtime; sem ambiente → `DT-VALIDATION-RUNTIME-PENDING` bloqueia arquivamento (§5.4) |
-| "Smoke pendente (operador)" sem comando+output concreto | Cada check exige comando exato + valor esperado específico; pendência real vira `DT-VALIDATION-RUNTIME-PENDING-<NN>` completa (§5.4, §10.4) |
+| "Smoke pendente (operador)" sem comando+output concreto | Cada check exige comando exato + valor esperado específico; pendência real vira `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` completa (§5.4, §10.4) |
 | `and`/`or`/`not` em expression binding UI5 | `&&`/`||`/`!` (§6.8) |
 | Campo OData ambíguo ou não validado contra o schema | Nome exato, validado antes do bind (§6.8) |
 | Chaves i18n omitidas ("o modelo inventa") | Listar TODAS as chaves, todos os idiomas (§6.8) |
@@ -430,6 +489,11 @@ Todo PROMPT que resolve, descarta ou cria dívidas inclui como **última etapa**
 | Duplicar lógica entre serviços "por simplicidade" | 2+ consumidores → módulo compartilhado desde o início |
 | Etapa de commit/push/PR dentro do PROMPT | Git é do operador — remover a etapa (§7.2) |
 | Parar entre ETAPAs para pedir confirmação com validação verde | Sequência é a regra-mestra — validação verde autoriza a próxima etapa (§10) |
+| Mudar prompt, modelo ou parâmetro sem ETAPA de avaliação e snapshot | §5.6 — casos, versão nova do prompt, avaliação com modelo real, snapshot na ficha |
+| Editar o arquivo de um prompt já publicado | §5.6 — texto novo é `v<N+1>`; a trava reprova a edição no lugar |
+| Validar mudança de prompt com uma execução | §5.6 — cada caso roda até as amostras da classe e para na primeira falha; sonda de hipótese reporta "k de N" |
+| Avançar o estado da ficha com transcrição por ler ou avaliação pendente | §5.6 — Porta 3 inteira antes do estado e do snapshot |
+| Mudar seções 4 e 5 da ficha de capacidade no ar antes do snapshot novo | §5.6 — seções 4 e 5 e a linha do histórico mudam juntas, depois da avaliação |
 
 ---
 
@@ -444,6 +508,7 @@ Todo PROMPT que resolve, descarta ou cria dívidas inclui como **última etapa**
 - [ ] Guardas novas com teste discriminador previsto.
 - [ ] Item sem consumidor previsto entra comentado com `PENDENTE-CONSUMIDOR(<frente>)`; nada comentado é referenciado por teste/doc/checklist; a última etapa decide cada marcador da frente que fecha e cada símbolo novo sem consumidor (§6.10, N+1.0).
 - [ ] Etapa de registro de parâmetros, se aplicável (§6.2).
+- [ ] Entrega toca capacidade de IA → ETAPA de avaliação e snapshot presente, com `npm run lint:ai`, a suíte com dublê, a suíte com modelo real e o bloco de juízo com as transcrições (§5.6).
 - [ ] Última etapa: sincronização de `docs/debt/` + arquivamento em `docs/work/done/` (§7.2).
 - [ ] Nenhuma etapa de git.
 - [ ] Formato A: VERIFICAÇÃO FINAL + RELATÓRIO FINAL presentes; i18n e tratamento de erro explícitos quando frontend.
@@ -485,7 +550,7 @@ Interromper e devolver ao operador **somente** nestes casos:
 - **Anunciar plano de ação entre etapas** — o plano é o próprio PROMPT.
 - **Re-perguntar o que o PLAN/PROMPT já decidem** — executar, não re-decidir (§1).
 - **Registrar finding não-crítico** — linha na tabela `FINDINGS E DÍVIDA TÉCNICA` + caminho conservador + seguir (Diretiva 5).
-- **Pedir deploy ao operador** — validação runtime exigindo buildar/deployar (`mbt build`, `cf deploy`): o agente executa o deploy e valida; parada só se o próprio deploy falhar por bloqueio externo (login/credencial ausente) — aí vale a pendência do §10.4.
+- **Pedir deploy ao operador** — validação runtime exigindo buildar/deployar (`mbt build`, `cf deploy`): o agente executa o deploy e valida; parada só se o próprio deploy falhar por bloqueio externo (login/credencial ausente) — aí vale a pendência do §10.4 — em todo repositório do produto, shell incluído; a sonda em navegador também é do agente (§5.4).
 - **Preencher o RELATÓRIO FINAL ou executar a última etapa (§7.2)** — fazem parte da execução, não são um novo pedido ao operador.
 
 ### 10.4 RELATÓRIO FINAL — contrato de saída
@@ -495,16 +560,18 @@ Uma única mensagem, após a última ETAPA:
 1. **Linha-resumo:** `ETAPAs 0–N+1 concluídas · F findings · D DTs novas · R DTs resolvidas` (+ etapas DEFERIDAS, se houver).
 2. **Arquivos tocados** — caminho + linhas relevantes.
 3. **Tabela `FINDINGS E DÍVIDA TÉCNICA` preenchida NO PROMPT** — o chat não é registro (§5.2).
-4. **As 3 portas do §7, com evidência real:** Porta 1 — greps/compilações verdes; Porta 2 — comando da suíte + exit code + contagens (`N passed, 0 failed`); Porta 3 — comando + output runtime observado; deploy necessário para observar (`mbt build`/`cf deploy`) é executado pelo agente, nunca motivo de pendência. Só com ambiente genuinamente indisponível (sem login/credencial/dados): `DT-VALIDATION-RUNTIME-PENDING-<NN>` com os 3 campos obrigatórios (comando exato, output esperado concreto, bloqueador — §5.4; [DT_GUIDE §6.5](DT_GUIDE.md)). A fórmula vaga "smoke runtime pendente (operador) — checks listados" é rejeitada (§5.4); o par **não** é arquivado com a DT aberta.
+4. **As 3 portas do §7, com evidência real:** Porta 1 — greps/compilações verdes; Porta 2 — comando da suíte + exit code + contagens (`N passed, 0 failed`); Porta 3 — comando + output runtime observado; deploy e sonda em navegador necessários para observar (`mbt build`/`cf deploy`/roteiro) são executados pelo agente, nunca motivo de pendência; a dívida só carrega itens de juízo (§5.4). Só com ambiente genuinamente indisponível (sem login/credencial/dados): `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` com os 3 campos obrigatórios (comando exato, output esperado concreto, bloqueador — §5.4; [DT_GUIDE §6.5](DT_GUIDE.md)). A fórmula vaga "smoke runtime pendente (operador) — checks listados" é rejeitada (§5.4); o par **não** é arquivado com a DT aberta.
 5. **Estado do par:** movido para `docs/work/done/` (3 portas + registries sincronizados, §7.2) ou nota `**Status (AAAA-MM-DD):** parcial — <o que falta>` com gatilho.
-6. **Git: nada executado, nada sugerido como próximo passo do agente** — commit/branch/PR são do operador (§5.2, §7.2).
+6. **Git: nada executado, nada sugerido como próximo passo do agente** — commit/branch/PR são do operador (§5.2, §7.2) — e git nunca é o que falta para arquivar.
 
 ---
 
 ## 11. Fontes normativas
 
 - [PLAN_GUIDE.md](PLAN_GUIDE.md) — o registro de decisão do qual todo PROMPT deriva.
+- [ACORDO_DE_ENTREGA.md](ACORDO_DE_ENTREGA.md) — o que é comum entre frentes e repositórios: onde mora cada artefato, cabeçalho e referência a outro repositório.
 - [DT_GUIDE.md](DT_GUIDE.md) — ciclo de vida da dívida técnica que a última etapa sincroniza; DoD de três portas (§4.2).
 - [templates/TEMPLATE_PROMPT.md](templates/TEMPLATE_PROMPT.md) — esqueleto copiável do Formato B (usado pela skill `/new-prompt`).
 - [../standards/testing.md](../standards/testing.md) — pirâmide de testes e contrato de suítes (0/42/FAIL).
+- [../standards/ai-capabilities.md](../standards/ai-capabilities.md) — norma das capacidades de IA: avaliação, snapshot e liberação que a ETAPA do §5.6 executa.
 - [../work/README.md](../work/README.md) — nomenclatura do par PLAN/PROMPT e fluxo para `done/`.

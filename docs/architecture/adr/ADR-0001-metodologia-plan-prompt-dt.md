@@ -65,3 +65,7 @@ A evolução da metodologia é registrada em [CHANGELOG.md](../../process/CHANGE
 Aceita — 2026-08-04.
 
 - **2026-08-21** — Normalização editorial para a forma "ADR é princípio" (AGENTS.md 7b): estado de projeto, datas, medições, âncoras de código e referências a artefatos de processo saíram do corpo — passam a viver nos PLANs que materializam a decisão. **Nenhuma definição funcional mudou**: decisão, alternativas e consequências permanecem as mesmas.
+
+## Observações
+
+- **2026-10-01** — Adendo de regra: a [ADR-0004](ADR-0004-metodologia-como-template-e-acordo-de-entrega.md) define onde mora o plano que coordena mais de uma frente e como a metodologia chega aos repositórios; o processo junto do código, desta decisão, vale para o plano de cada frente.

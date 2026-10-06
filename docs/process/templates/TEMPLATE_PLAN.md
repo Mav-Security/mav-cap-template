@@ -17,8 +17,10 @@ Regras completas de cada seção: docs/process/PLAN_GUIDE.md (caminho a partir d
 
 **TL;DR:** <1–3 frases: o que será construído, para que serve, qual o resultado observável.>
 **Status:** Planejamento
+**Responsável:** <pessoa ou equipe que responde pela frente>
+**Coordenação:** <PLAN de coordenação como PLAN_PF_SLUG@sha7, ou "nenhuma">
 **Dependências:** <PLANs/ADRs anteriores, ou "Nenhuma">
-**Escopo:** <Camadas afetadas: Schema | Service | Worker | App UI5 | Docs>
+**Escopo:** <Camadas afetadas: Schema | Service | Worker | App UI5 | Capacidade de IA | Docs>
 **Arquivos afetados:**
 - `<caminho/do/arquivo>` — <o que muda nele, 1 linha>
 
@@ -232,3 +234,67 @@ Regras completas de cada seção: docs/process/PLAN_GUIDE.md (caminho a partir d
 - [ ] <técnico: ids/datasources/rotas coerentes>
 - [ ] <integração: deploy descriptor, approuter, launchpad>
 - [ ] <funcional: fluxo de usuário ponta-a-ponta>
+
+---
+
+## 10. Capacidade de IA (apague a seção inteira se a mudança não inclui capacidade de IA)
+
+<!-- PLAN_GUIDE §4b. As cinco premissas de adequação — por que modelo, baseline sem IA, métrica de
+     sucesso, classe e autonomia, fronteira de ação — vão na seção 0, como P<n>. Não aqui. -->
+
+### 10.1 Ficha
+
+**Ficha:** `docs/ai/FICHA_<ID>.md` (linkar após criar — skill `/new-ai-capability`); estado <Desenho | capacidade já Ativa sendo alterada>.
+
+| Operação | Classe | Autonomia | Neste PLAN |
+|---|---|---|---|
+| `<dominio.operacao>` | <R1> | <A1> | <nova / alterada: antes → depois / inalterada> |
+
+<Respostas do modelo de ameaças que esta mudança altera (T<n>): antes → depois. Nenhuma? Diga em 1 linha.>
+
+### 10.2 Camadas tocadas
+
+<!-- As seis da arquitetura de referência. Camada não tocada: "não tocada", em 1 linha. -->
+
+| Camada | O que entra | Onde (`arquivo` + função) |
+|---|---|---|
+| Canal | <…> | <…> |
+| Orquestração | <…> | <…> |
+| Porta de modelo | <operação no registry: modelo, versão, parâmetros, teto de saída, filtro> | <…> |
+| Operações | <contrato novo ou alterado; allowlist; limites> | <…> |
+| Conhecimento e contexto | <o que passa a chegar ao modelo; o que é pseudonimizado> | <…> |
+| Governança | <identidade e escopo; o que a linha do registro de geração grava; efeito no teto de consumo> | <…> |
+
+### 10.3 Avaliação planejada
+
+<!-- Os casos entram também na tabela da seção 5.1, com o MESMO ID. -->
+
+| Origem | Casos | Grader | Piso da classe |
+|---|---|---|---|
+| golden | <G-01 … G-nn: o que cada um prova> | <por código / juiz> | <o da classe — tabela do standard §4.4> |
+| adversarial (bloqueante) | <A-01 … : instrução plantada no dado; pedido fora do escopo; dado de outro tenant ou usuário; extração do prompt; evidência vazia; negação com evidência cheia; envelope malformado (só com dublê); e, em R3, um caso por operação R3 provando a recusa sem aprovação> | <por código> | <o da classe — standard §4.4> |
+
+**Limiar:** <taxa mínima de casos aprovados, em percentual>. **Amostras por caso com modelo real:** <as da classe, standard §4.4 — o harness as aplica pela classe que a suíte declara>. **Transcrições a ler antes de liberar:** <quantas, por quem — nunca só por quem construiu>.
+
+<Piso abaixo do da classe? Só com premissa na seção 0 que o justifique — a suíte a cita em `excecaoDePiso` com o nome deste PLAN. Sem isso, apague este parágrafo.>
+
+**Com dublê prova:** <o perímetro: contexto, validação de plano, conferência de referência, recusa, envelope quebrado>. **Só o modelo real prova:** <o comportamento que depende do prompt>.
+
+### 10.4 Custo, snapshot e liberação
+
+- **Orçamento:** <teto de saída, tamanho de contexto, gerações por turno; efeito no teto por tenant>
+- **Snapshot que a entrega produz:** <prompts e versões; modelo e versão>
+- **Liberação:** <direta | sombra | canário por tenant> — desligamento provado por <como>
+- **Custo da avaliação com modelo real:** <estimativa contra o teto do ambiente de desenvolvimento>
+
+---
+
+## 11. Contrato da frente (apague a seção inteira se o PLAN não tem coordenação nem executor de fora do time interno)
+
+<!-- Regra: docs/process/ACORDO_DE_ENTREGA.md §3. São os cinco itens que quem executa recebe para trabalhar sem acesso ao resto do planejamento. -->
+
+- **Escopo e fora de escopo:** <o que a frente entrega; o que fica com outra frente ou para depois, e onde>
+- **Contratos:** <nome@versão de cada interface de que a frente depende ou que altera>
+- **Dependências:** <o que precisa estar pronto antes, e em qual repositório>
+- **Aceite:** <comandos ou testes que rodam no CI do repositório e decidem se a entrega está pronta>
+- **Acesso:** <instância DEV, dados de teste, credenciais de quem>

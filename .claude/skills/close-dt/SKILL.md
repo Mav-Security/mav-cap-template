@@ -25,7 +25,7 @@ Nenhum registro é alterado antes de as três portas estarem comprovadas (DT_GUI
 - [ ] **Porta 2 — Suíte verde:** rodar `npm test` → exit 0 (contrato 0/42/FAIL — [testing.md](../../../docs/standards/testing.md) §2). Anotar as contagens reais (`N passed, 0 failed`).
 - [ ] **Porta 3 — Runtime observado:** executar o comando de validação em runtime e colar o **output real observado** — valor concreto, nunca "sem erros".
 
-**Porta 3 impossível agora** (sem ambiente, sem credencial, sem dados)? **NÃO fechar.** Registrar `DT-VALIDATION-RUNTIME-PENDING-<NN>` (DT_GUIDE §6.5) com os 3 campos obrigatórios — (1) comando exato, (2) output esperado concreto, (3) bloqueador — em PENDENTES + CONSOLIDADA, e **PARAR**: o par não vai para `done/` enquanto ela estiver aberta.
+**Porta 3 impossível agora** (sem ambiente, sem credencial, sem dados)? **NÃO fechar.** Registrar `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` (DT_GUIDE §6.5) com os 3 campos obrigatórios — (1) comando exato, (2) output esperado concreto, (3) bloqueador — em PENDENTES + CONSOLIDADA, e **PARAR**: o par não vai para `done/` enquanto ela estiver aberta.
 
 **Fechamento parcial** (só parte da DT fechou)? Seguir DT_GUIDE §4.3: registrar na RESOLVIDA **o que fechou** (com a mesma prova de um fechamento total) e **reescrever** a entrada na CONSOLIDADA e a linha na PENDENTES **reduzidas ao resíduo real**, marcadas `⚠️ PARCIAL` — o texto antigo não fica. Pular as remoções da FASE 3 (a DT continua ativa) e a FASE 4.
 

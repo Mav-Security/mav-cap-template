@@ -34,6 +34,17 @@ Modelo de descrição de PR: rastreabilidade da mudança (PLAN/PROMPT, DTs, ADRs
 
 - Nenhum
 
+### Capacidades de IA
+
+<!-- Só quando a mudança toca prompt, modelo, parâmetro, operação, contexto ou
+     conhecimento de uma capacidade de IA (docs/standards/ai-capabilities.md).
+     Texto de prompt novo é arquivo de versão nova — nunca edição do publicado.
+     "Nenhuma" é a resposta quando a mudança não toca IA. -->
+
+- Ficha: nenhuma <!-- docs/ai/FICHA_<ID>.md — estado antes → depois -->
+- Snapshot: nenhum <!-- S<n> novo no histórico da ficha, e o que mudou -->
+- Avaliação com modelo real: não se aplica <!-- a "Linha para a ficha" impressa pela suíte -->
+
 ## 2. Definition of Done — três portas
 
 <!-- As três portas são cumulativas. Marcar sem evidência é exatamente o
@@ -54,4 +65,4 @@ output observado (trecho relevante):
 
 ## 3. Referências
 
-- [Guia de PLAN](../docs/process/PLAN_GUIDE.md) · [Guia de PROMPT](../docs/process/PROMPT_GUIDE.md) · [Ciclo de DT](../docs/process/DT_GUIDE.md) · [ADRs](../docs/architecture/adr/README.md)
+- [Guia de PLAN](../docs/process/PLAN_GUIDE.md) · [Guia de PROMPT](../docs/process/PROMPT_GUIDE.md) · [Ciclo de DT](../docs/process/DT_GUIDE.md) · [ADRs](../docs/architecture/adr/README.md) · [Capacidades de IA](../docs/standards/ai-capabilities.md)

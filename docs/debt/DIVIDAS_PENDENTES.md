@@ -16,14 +16,13 @@ Severidades: `🔴 Alta` · `🟠 Média` · `🟢 Baixa` · `⚪ n/d`. Áreas e
 
 ---
 
-## 1. ✅ Acionável agora — 0 DTs
+## 1. ✅ Acionável agora — 1 DT
 
 > Estas são de quem chega: nenhuma depende de decisão de terceiro nem de evento futuro. Ordenar da mais crítica para a menos.
 
 | DT | Sev | § | Área | Descrição |
 |---|---|---|---|---|
-
-*Registro vazio — nenhuma DT registrada até 2026-08-04.*
+| **DT-TPL-ADR-REJEITADA-SEM-GUARDA** | 🟢 | [§1](DIVIDA_TECNICA_CONSOLIDADA.md#1--prompt_tpl_acordo_de_entrega) | lint de documentação | ADR com Status `Rejeitada` no diretório ativo passa no `[lint:adr-archived]`. Fix: reconhecer `Rejeitada` no padrão, com teste discriminador. |
 
 ---
 

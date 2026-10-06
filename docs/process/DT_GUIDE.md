@@ -24,7 +24,7 @@ Quando uma dessas situações aparecer:
 
 ## 2. Os quatro registries
 
-O ciclo de vida usa quatro arquivos, cada um com um papel único. Eles nascem vazios no template e são alimentados pelo processo.
+O ciclo de vida usa quatro arquivos, cada um com um papel único. Eles nascem vazios em cada projeto e são alimentados pelo processo; no template, registram a dívida e o histórico do próprio template, que o projeto não herda (`tpl:README.md`, "O que revisar após instanciar").
 
 | Arquivo | Papel | Use quando |
 |---|---|---|
@@ -93,7 +93,7 @@ Quando um PROMPT termina, a última etapa dele (ver [PROMPT_GUIDE](./PROMPT_GUID
 3. Antes de remover, **confirme por `grep` do ID** que existe contrapartida na RESOLVIDA. Se não existir, crie-a antes — rastreabilidade vem antes de limpeza, mas o lugar da rastreabilidade é a RESOLVIDA.
 4. Depois de remover, `grep` do ID em `docs/debt/` deve devolver **0 ocorrências**.
 
-O fechamento exige o **DoD de três portas** (checklist verde + suíte verde + validação em runtime com output esperado observado). Sem a porta de runtime, a DT não fecha — ela vira `DT-VALIDATION-RUNTIME-PENDING-<NN>` (ver §6.5).
+O fechamento exige o **DoD de três portas** (checklist verde + suíte verde + validação em runtime com output esperado observado). Sem a porta de runtime, a DT não fecha — ela vira `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` (ver §6.5).
 
 ### 4.3 Fechamento parcial
 
@@ -198,16 +198,25 @@ A coluna `§` aponta para a seção da CONSOLIDADA onde vive o detalhe. A descri
 
 A entrada precisa responder sozinha: **o que mudou, onde (arquivo:linha da guarda E do call site), qual teste discrimina e qual foi a prova em runtime.**
 
-### 6.5 DT de validação pendente (`DT-VALIDATION-RUNTIME-PENDING-<NN>`)
+### 6.5 DT de validação pendente (`DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>`)
 
-Quando uma entrega passa nas duas primeiras portas do DoD mas a validação em runtime não pôde ser executada, abre-se uma DT com este formato — e o par PLAN/PROMPT **não** vai para `done/` enquanto ela estiver aberta:
+Quando uma entrega passa nas duas primeiras portas do DoD e sobra, na terceira, **item de juízo do operador** ([PROMPT_GUIDE §5.4](PROMPT_GUIDE.md)) ou **ambiente genuinamente indisponível**, abre-se uma DT com este formato — e o par PLAN/PROMPT **não** vai para `done/` enquanto ela estiver aberta. **Build, deploy e sonda em navegador não geram esta DT:** são do agente, e bloqueio de plataforma é parada, não pendência. **Git nunca gera DT nenhuma:** é do operador e fica fora do DoD.
 
 ```markdown
-- **ID:** DT-VALIDATION-RUNTIME-PENDING-01
+- **ID:** DT-VALIDATION-RUNTIME-PENDING-<SUFIXO_DO_PROMPT>-<NN>   ← o sufixo do par (ex.: E3B), e o número local a ele
+- **Itens de juízo:** cada um com onde olhar · o que tem de aparecer · o que era antes; item `aguarda degrau 4` só enquanto a transição do §5.4 valer
 - **Comando exato:** <o comando que valida, pronto para colar>
 - **Output esperado:** <o que deve aparecer, concreto>
 - **Bloqueador:** <por que não pôde rodar agora>
 ```
+
+**O `<NN>` obedece à regra de ID imutável do §6.1, e por isso NÃO se recicla.** Antes de escolher o número, meça o que já foi usado — nos quatro registries, incluindo a RESOLVIDA:
+
+```bash
+grep -rho "DT-VALIDATION-RUNTIME-PENDING-[A-Z0-9-]*" docs/debt docs/work/done/DIVIDA_TECNICA_RESOLVIDA.md | sort -u
+```
+
+Pegue o **próximo acima do maior** dentro do sufixo do seu PROMPT. Um número reusado quebra o passo de conferência do fechamento (§8): o `grep` do ID devolve a entrada de fechamento de **outra** dívida, e quem seguir o checklist remove dos registries ativos uma DT que nunca foi fechada. Uma versão anterior deste modelo trazia `-01` literal, e no projeto de origem a série virou um contador reciclado — `-01`, `-03`, `-04`, `-05` e `-06` nomearam mais de uma dívida cada. Com o sufixo do PROMPT no ID a colisão deixa de ser possível por construção; o grep acima passa a acusar ID sem sufixo.
 
 ---
 

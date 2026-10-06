@@ -1,0 +1,34 @@
+# Reprodução do gitlink — 2026-09-30, pasta temporária (scratchpad da sessão), git 2.53.0.windows.2, Windows 11
+
+## Cenário 1 — repositório aninhado sem .gitignore
+$ git init -q pai && cd pai
+$ mkdir filho && cd filho && git init -q && echo x > a.txt && git add a.txt && git commit -q -m c1 && cd ..
+$ git add . 2>&1
+warning: adding embedded git repository: filho
+hint: You've added another git repository inside your current repository.
+hint: Clones of the outer repository will not contain the contents of
+hint: the embedded repository and will not know how to obtain it.
+hint: If you meant to add a submodule, use:
+hint:
+hint: 	git submodule add <url> filho
+hint:
+hint: If you added this path by mistake, you can remove it from the
+hint: index with:
+hint:
+hint: 	git rm --cached filho
+hint:
+hint: See "git help submodule" for more information.
+$ git ls-files -s
+160000 23cac55e18c4bf137aa0106fe53e395ef5915ccd 0	filho
+$ git status --porcelain
+A  filho
+
+## Cenário 2 — mesmo layout, com filho/ no .gitignore antes do git add
+$ git init -q pai2 && cd pai2 && printf "filho/\n" > .gitignore
+$ mkdir filho && cd filho && git init -q && echo x > a.txt && git add a.txt && git commit -q -m c1 && cd ..
+$ git add . 2>&1
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+$ git ls-files -s
+100644 dea5380915b97888906c37efd04b9f185b580afa 0	.gitignore
+$ git commit -q -m base && git status --porcelain && echo "(vazio)"
+(vazio)

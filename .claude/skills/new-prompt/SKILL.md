@@ -5,12 +5,12 @@ description: Deriva o PROMPT de execução de um PLAN aprovado, copiando o TEMPL
 
 # /new-prompt — derivar o PROMPT de um PLAN aprovado
 
-Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN) transformando as decisões do PLAN em instruções executáveis, conforme o [PROMPT_GUIDE.md](../../../docs/process/PROMPT_GUIDE.md) — o PROMPT executa, não re-decide.
+Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN; na frente que recebe só o PROMPT, o sufixo da frente — pré-condição 1) transformando as decisões do PLAN em instruções executáveis, conforme o [PROMPT_GUIDE.md](../../../docs/process/PROMPT_GUIDE.md) — o PROMPT executa, não re-decide.
 
 ## Pré-condições (abortar se qualquer uma falhar)
 
-1. O PLAN de origem existe: `ls docs/work/PLAN_<DOMINIO>_<SLUG>.md`.
-2. O PLAN está aprovado: `grep -n "Status:" docs/work/PLAN_<DOMINIO>_<SLUG>.md` → `Planejado`. PLAN em `Planejamento` não gera PROMPT (PLAN_GUIDE §7); em dúvida, devolver ao operador.
+1. O PLAN de origem existe: `ls docs/work/PLAN_<DOMINIO>_<SLUG>.md`. Frente de uma coordenação que recebe só o PROMPT tem como PLAN o de coordenação, lido no repositório de planejamento e citado na **Ref** por `<id>:caminho` com a versão ([acordo de entrega](../../../docs/process/ACORDO_DE_ENTREGA.md) §4); o sufixo do PROMPT é o da frente.
+2. O PLAN está aprovado: `grep -n "Status:" docs/work/PLAN_<DOMINIO>_<SLUG>.md` → `Planejado`; na frente que recebe só o PROMPT, o Status é o do PLAN de coordenação. PLAN em `Planejamento` não gera PROMPT (PLAN_GUIDE §7); em dúvida, devolver ao operador.
 3. Não existe PROMPT com o mesmo sufixo em `docs/work/` nem em `docs/work/done/`.
 4. Antes de criar um PROMPT-filho/sucessor: se o PROMPT-pai ainda está em `docs/work/` (parcial), **anexar nova ETAPA ao pai** em vez de criar arquivo novo (PROMPT_GUIDE §2.3).
 
@@ -30,8 +30,10 @@ Cria `docs/work/PROMPT_<DOMINIO>_<SLUG>.md` (mesmo sufixo do PLAN) transformando
    - Cada ETAPA com `**Arquivos:**`, sub-passos e `### Validação da Etapa N` dividida em **Estática** e **Runtime** (§5.4). Pelo menos 1 ETAPA declara Runtime com comando concreto + output esperado concreto; etapa sem efeito observável leva `**Runtime:** n/a (only static)` + justificativa de 1 frase.
    - Guarda nova → teste discriminador que falha com a guarda removida; guarda crítica → prova por mutação (§6.7).
    - Endpoint/action/parâmetro **introduzido por este PROMPT** → etapa de doc de API + coleção de requests na mesma entrega, nunca dívida diferida (§6.3); env var nova/alterada → etapa de registro de parâmetros (§6.2).
+   - PLAN com a seção de capacidade de IA → manter a ETAPA `Avaliação e snapshot da capacidade de IA` do template (§5.6): casos com os IDs do PLAN, trava conferida, `npm run lint:ai`, suíte com dublê, suíte com modelo real e o bloco de juízo com as transcrições. Prompt novo nasce na ETAPA de código que o consome (arquivo de versão nova, call site, `npm run gen:ai`); capacidade nova tem a mudança de `Desenho` para `Construção` como primeiro item da primeira ETAPA de código; capacidade no ar não muda de estado até a ETAPA de avaliação. Sem capacidade de IA, apagar a etapa e renumerar.
    - `## Resumo de Etapas`, `## FINDINGS E DÍVIDA TÉCNICA` e a última etapa `Sincronização de registries de dívida e arquivamento do par` (§7.2) presentes.
    - Seção `## ATALHO DE VALIDAÇÃO PROFUNDA`: manter **somente** em entrega crítica (persistência transacional, workers, máquina de estados, isolamento de tenant, contrato entre serviços); senão remover (nota do template).
+   - Caminhos relativos à raiz deste repositório; nenhuma ETAPA edita outro repositório ([acordo de entrega](../../../docs/process/ACORDO_DE_ENTREGA.md) §5).
 5. **Validações finais (todas devem passar):**
    - Formato B: `grep -c "Diretivas de Implementação" <arquivo>` → `1`; `grep -c "ETAPA 0" <arquivo>` → ≥1; `grep -c "FINDINGS E DÍVIDA TÉCNICA" <arquivo>` → ≥1.
    - Formato B: `grep -c "## Protocolo de execução" <arquivo>` → `1`.

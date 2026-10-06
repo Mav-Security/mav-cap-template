@@ -18,11 +18,14 @@ Template golden-path da MAV para novos projetos SAP CAP/BTP: todo projeto nasce 
 7b. **ADR contém APENAS o princípio lógico e arquitetural — o documento INTEIRO, Contexto incluso.** Nenhuma seção menciona evento temporal, estado do projeto, medição, infraestrutura viva, ambiente, arquivo:linha, artefato de processo nem âncora a item numerado de outro documento: o Contexto enuncia as forças como princípios, a Decisão declara regras autossuficientes, Alternativas caem por argumento lógico. Tudo que é foto do momento vive no PLAN que materializa a ADR. Teste: o documento continua verdadeiro daqui a 5 anos sem editar uma linha. Checklist: [ADR README §6](docs/architecture/adr/README.md); guarda executável: `scripts/lint-adr-principle.js` (em `npm run lint:docs`) — em falso positivo, mova o texto para o PLAN; nunca afrouxe o detector.
 8. **Nada sem consumidor entra ATIVO no artefato — entra COMENTADO**, no lugar exato onde viverá, marcado `PENDENTE-CONSUMIDOR(<frente>)` + 1 linha dizendo a que serve; descomentar é ato da entrega que traz o call site, e **o marcador morre com a frente que o nomeia** — consumido ou removido antes de o par ir para `done/`, nunca herdado. Consumidor de coluna é **leitor**, não escritor. Vale para campo, coluna, função, action, handler, parâmetro e env var — regra completa em [cap-backend §4 regra 6](docs/standards/cap-backend.md); a mesma marca no PLAN ([PLAN_GUIDE §3.4](docs/process/PLAN_GUIDE.md)), tratamento na execução e inventário na última ETAPA ([PROMPT_GUIDE §6.10](docs/process/PROMPT_GUIDE.md)).
 
+9. **Capacidade de IA nasce governada** — tudo que chama modelo de linguagem tem ficha em `docs/ai/` com classe de risco e nível de autonomia por operação, suíte de avaliação em `test/evals/` e snapshot registrado **antes** de servir usuário; a inferência passa por uma porta única, prompt publicado não muda (texto novo é versão nova) e o modelo nunca decide consulta, escrita ou ação — ele propõe, o perímetro valida e executa. Regra completa em [docs/standards/ai-capabilities.md](docs/standards/ai-capabilities.md); ficha e estados em [docs/ai/README.md](docs/ai/README.md); guarda executável: `npm run lint:ai`, dentro de `npm run lint:docs`. A parte que vale para o próprio agente que edita este repositório é o §11 da sede.
+
 ## Frentes de mudança
 
 | Camada | Diretório | Doc principal |
 |---|---|---|
 | Backend CAP (modelo, serviços, handlers) | `db/`, `srv/` | [docs/standards/cap-backend.md](docs/standards/cap-backend.md) |
+| Capacidades de IA (porta de modelo, prompts, avaliação) | `srv/lib/ai/`, `srv/ai/prompts/`, `test/evals/`, `docs/ai/` | [docs/standards/ai-capabilities.md](docs/standards/ai-capabilities.md) · [docs/ai/README.md](docs/ai/README.md) |
 | Contrato de API e erros | `docs/api/` | [docs/api/guide.md](docs/api/guide.md) · [docs/api/00_Contrato_de_Erro.md](docs/api/00_Contrato_de_Erro.md) |
 | Frontend UI5/Fiori | repo shell separado — ver [app/README.md](app/README.md) | [docs/standards/ui5-frontend.md](docs/standards/ui5-frontend.md) |
 | Testes | `test/` | [docs/standards/testing.md](docs/standards/testing.md) |
@@ -38,3 +41,5 @@ Template golden-path da MAV para novos projetos SAP CAP/BTP: todo projeto nasce 
 Leia [docs/ONBOARDING.md](docs/ONBOARDING.md) — os 5 minutos que evitam retrabalho: ordem de leitura, como rodar testes e lints e o ciclo PLAN→PROMPT→DT resumido.
 
 Vai **executar** um PROMPT existente? Siga o protocolo de execução — sequência, lista fechada de paradas e RELATÓRIO FINAL — do [docs/process/PROMPT_GUIDE.md](docs/process/PROMPT_GUIDE.md) §10; a skill `/run-prompt` o aplica.
+
+As regras comuns entre repositórios, como onde mora cada PLAN e como citar outro repositório, estão no [acordo de entrega](docs/process/ACORDO_DE_ENTREGA.md).

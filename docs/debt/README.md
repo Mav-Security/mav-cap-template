@@ -44,7 +44,7 @@ npm test          # roda todas as suítes; exit 0 = verde
 
 Contrato de saída de cada suíte: `0` = PASS, `42` = SKIP (pré-condição de ambiente ausente — **nunca** conta como falha), qualquer outro = FAIL. Detalhes, pirâmide de testes e como criar suíte nova: [`../standards/testing.md`](../standards/testing.md).
 
-Fechar uma DT exige o **DoD de três portas**: checklist verde + suíte verde + **validação em runtime** com output esperado observado. Sem a terceira porta, a DT não fecha — vira `DT-VALIDATION-RUNTIME-PENDING-<NN>` ([`DT_GUIDE.md §6.5`](../process/DT_GUIDE.md)).
+Fechar uma DT exige o **DoD de três portas**: checklist verde + suíte verde + **validação em runtime** com output esperado observado. Sem a terceira porta, a DT não fecha — vira `DT-VALIDATION-RUNTIME-PENDING-<SUFIXO>-<NN>` ([`DT_GUIDE.md §6.5`](../process/DT_GUIDE.md)).
 
 ---
 

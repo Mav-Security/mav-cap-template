@@ -19,6 +19,7 @@ Visão arquitetural do projeto: contexto de negócio, módulos, fluxos, tenancy 
 | Modelo de dados | *(a preencher)* | este repo — `db/` | [cap-backend.md](../standards/cap-backend.md) |
 | Serviços CAP | *(a preencher)* | este repo — `srv/` | [cap-backend.md](../standards/cap-backend.md) |
 | Apps UI5 (shell) | *(a preencher)* | `mav-novo-projeto-shell` | [ui5-frontend.md](../standards/ui5-frontend.md) |
+| Capacidades de IA *(apague a linha se o produto não chama modelo de linguagem)* | *(a preencher)* | este repo — `srv/lib/ai/`, `srv/ai/prompts/` | [ai-capabilities.md](../standards/ai-capabilities.md) · [inventário](../ai/INVENTARIO.md) |
 
 ## 3. Fluxos principais
 
@@ -81,4 +82,5 @@ flowchart LR
 - [cap-backend.md](../standards/cap-backend.md) — normas do backend CAP
 - [ui5-frontend.md](../standards/ui5-frontend.md) — normas dos apps UI5
 - [testing.md](../standards/testing.md) — pirâmide e contrato de testes
+- [ai-capabilities.md](../standards/ai-capabilities.md) — arquitetura de referência e governança das capacidades de IA
 - [pitfalls.md](../standards/pitfalls.md) — armadilhas conhecidas de CAP/BTP/CF
